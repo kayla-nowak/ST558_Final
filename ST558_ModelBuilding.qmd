@@ -14,11 +14,11 @@ library(ggplot2)
 
 ## Introduction
 
-This vignette follows the model building process used to create a prediction model for the perceived impact of music listening habits on mental health. The primary outcome is a categorical variable (Worsen, No Effect, Improved), and classification modeling methods will be used.
+This vignette follows the model building process used to create a prediction model for the perceived impact of music listening habits on mental health. The primary outcome is a binary variable (Improved, No Improvement), and classification modeling methods will be used.
 
 Data used in this analysis came from the "Music and Mental Health" (MXMH) survey, collected by Catherine Rasgaitis in 2022. This data is available for public use on [kaggle.com](https://www.kaggle.com/datasets/catherinerasgaitis/mxmh-survey-results).
 
-As noted, the outcome of interested is Music Effect (Worsen, No Effect, Improved). Other variables available for modeling include:
+In addition to the outcome of interest, this dataset includes variables pertaining to: 
 
 - age and musician status/types,
 - music listening habits, and
@@ -45,10 +45,10 @@ psych::describe(mxmh_raw) |> select(n, min, max, mean)
 
 Basic data cleaning:
 
-- assign categorical data as factors (some ordinal)
+- assign categorical data as factors
 - derive `musician` status as a composite of `instrumentalist` and `composer`
 - remove `permissions` variable (all records granted permission)
-- remove `timestamp` variable (not relevant for analysis)
+- remove `timestamp` variable (timestamp record ID is not relevant)
 
 ```{r}
 mxmh <- mxmh_raw |>
@@ -66,24 +66,31 @@ mxmh <- mxmh_raw |>
            function(x) factor(x, levels=c("Never", "Rarely", "Sometimes", "Very frequently"), ordered=TRUE)),
     
     #Effect categorical:
-    music_effects = factor(music_effects, levels=c("Worsen", "No effect", "Improve"), ordered=TRUE),
+    music_effects = factor(music_effects, levels=c("Worsen", "No effect", "Improve")),
     
     #Derive musician status:
     musician = case_when(
-      instrumentalist == "Yes" & composer== "Yes" ~ "Instrumentalist and Composer",
-      instrumentalist =="Yes"  ~ "Instrumentalist Only",
-      composer == "Yes"  ~ "Composer Only",
+      instrumentalist == "Yes" | composer== "Yes" ~ "Musician",
+      is.na(instrumentalist)  & is.na(composer) ~ NA,
       TRUE ~ "Other/Non-Musician"),
     musician = as.factor(musician)
     ) |> 
   select(-permissions, -timestamp)
 
-str(mxmh)
-
 #Check musician derivation:
+table(mxmh$musician, useNA = "ifany")
+
 mxmh |> group_by(musician, instrumentalist, composer) |> 
   summarize(n=n(), .groups = "drop") |> print()
+
+#Drop instrumentalist and composer since checked:
+mxmh <- mxmh |> select(-instrumentalist, -composer)
+
+#Check structure of updated data:
+str(mxmh)
+
 ```
+
 
 ## Exploratory Data Analysis
 
@@ -93,25 +100,25 @@ mxmh |> group_by(musician, instrumentalist, composer) |>
 mxmh |> is.na() |> colSums()
 ```
 
-- `music_effects` is missing for 8 records. As the outcome of interest, these 8 records will need to be excluded
-- `bpm` has a high degree of missingness (n=107) and is not of interest for modeling. This variable can be dropped.
-- several other variables have minimal missingness (\<5 missing records) and do not present immediate concerns for model fitting.
+- `bpm` has a high degree of missingness (n=107) and is not of interest for modeling. This variable can be ignored/dropped.
+- `music_effects` is missing for 8 records. As the outcome of interest, these 8 records will need to be excluded.
+- `age`, `while_working`, and `musician` are planned model predictors and missing records will need to be excluded.
 
 *Update the working dataset:*
 
-- exclude the 8 records missing primary outcome
+- exclude records missing key variables
 - drop `bpm` since this will not be used
-- drop `instrumentalist` and `composer` since the `musician` derivation has been checked
 
 ```{r}
 mxmh <- mxmh |> 
   filter(!is.na(music_effects)) |>
-  select(-c(bpm,instrumentalist,composer))
+  filter(!is.na(age)) |>
+  filter(!is.na(while_working)) |>
+  filter(!is.na(musician)) |>
+  select(-bpm)
 ```
 
-### Distribution Checks:
-
-**Frequency review for categorical variables:**
+### Categorical Variables
 
 ```{r}
 factors <- names(mxmh |> select(where(is.factor)))
@@ -130,22 +137,61 @@ lapply(factors, function(x) {
 })  #implicit print of the list
 ```
 
-- `fav_genre` and `primary_streaming_service` are not compelling candidate predictors and can be dropped from the dataset.
-- `frequency_gospel` has sparsity concerns (2% Very Frequent listeners).
-- `frequency_latin` has some sparsity concerns (4% Very Frequent listeners).
-- in general, there are a lot of `frequency_<genre>` variables and it would be difficult to fit a model with 16 4-level covariates. Plan to ignore.
+*Regarding the outcome:*
+
+The outcome of interest (`music_effects`) is a three-level variable with heavily skewed distribution: 2% Worsened, 23% No effect, 74% Improved. As such, I chose to collapse the outcome as a two-level dichotomy:  Improved vs. Not (No effect or Worsened).
+
+This still provides an interesting predictive modeling analysis, while working within the modeling methods covered in ST 558. However, I wanted to acknowledge that more advanced glm methods could likely accommodate this level of skewness/sparsity in a 3-level outcome.
+
+*Regarding predictors:*
+
+- `primary_streaming_service` and `fav_genre` are not a compelling candidate predictors and can be ignored/dropped
+- `frequency_<genre>` variables are also not compelling predictor candidates (plus these would add 16 x 3 dummy coded variables to the model)
+- This leaves `while_working`, `exploratory`, `foreign_languages`, and `musician` as categorical predictors. The 3 records missing a response for `foreign_languages` need to be removed.
+
+*Update the working dataset:*
+
+- derive 2-level version of music_effects
+- exclude records missing the foreign_languages predictor
+- drop variables that are no longer of interest for modeling
+
+```{r}
+mxmh <- mxmh |>
+  filter(!is.na(foreign_languages)) |>
+  select(-c(primary_streaming_service, fav_genre, starts_with("freq"))) |>
+  mutate(music_effects2 = case_when(music_effects %in% c("Worsen", "No effect") ~ "Not Improved",
+                                    music_effects=="Improve" ~ "Improved"),
+         music_effects2 = relevel(as.factor(music_effects2), ref="Not Improved")) |>
+  select(-music_effects)
+
+#Check derivation
+table(mxmh$music_effects2, useNA = "ifany")
+
+#Check remaining contents of dataset
+names(mxmh)
+```
 
 
-**Review summary stats for numeric variables:**
+### Continuous Variables
 
 ```{r}
 summary(mxmh |> select(where(is.numeric)))
 ```
 
+- `age` spans a wide range, but appears to have a reasonable distribution. Check age x outcome.
 - `hours_per_day` appears to be heavily skewed with extremely high outliers. Investigate further.
-- mental health variables (0-10) could be treated as continuous or categorical; however, the bigger concern is that these variables could be confounders for the outcome of interest. Ignore for this analysis.
+-  mental health variables (range: 0-10) could be treated as continuous or categorical. However, my bigger concern is that these variables could be confounders for the outcome of interest. Exclude from model, but preserve for any post-hoc investigation of mental health cohorts.
 
-Investigate `hours_per_day`:
+**Investigate age x outcome:**
+
+```{r}
+ggplot(mxmh, aes(x=age, group=music_effects2, fill=music_effects2)) +
+  geom_density(alpha=0.3) + theme_minimal()
+```
+
+Age distributions are reasonably similar distribution across outcome levels (no sign of complete separation). 
+
+**Investigate hours of music per day:**
 
 ```{r}
 #Histogram
@@ -168,17 +214,36 @@ Since this project is focused on prediction, I chose to exclude the 3 extreme ou
 *Update working data:*
 
 - drop the 3 records reporting 24hr/day listing time
-- remove `fav_genre` since this is not of interest
-- remove `primary_streaming_service` since this is not of interest
 
 ```{r}
 mxmh <- mxmh |>
-  filter(hours_per_day < 24) |>
-  select(-c(fav_genre,primary_streaming_service))
+  filter(hours_per_day < 24)
+```
+
+
+### Pre-Modeling Checks
+
+Does daily listening appear to be associated? - Maybe!
+
+```{r}
+ggplot(mxmh, aes(x=music_effects2, y=hours_per_day, fill=music_effects2)) +
+  geom_violin() + scale_fill_hue() + theme_minimal()
+```
+
+Do any of the categorical variables need to be strata for train/test? - Nope, all reasonably distributed
+
+```{r}
+prop.table(table(mxmh$while_working, mxmh$music_effects2), margin=2) |> round(2) 
+prop.table(table(mxmh$exploratory, mxmh$music_effects2), margin=2) |> round(2) 
+prop.table(table(mxmh$foreign_languages, mxmh$music_effects2), margin=2) |> round(2) 
+prop.table(table(mxmh$musician, mxmh$music_effects2), margin=2) |> round(2) 
 ```
 
 
 ## Model Building
+
+
+### Split Data
 
 Set seed and split the data into training and test sets (70:30).
 
