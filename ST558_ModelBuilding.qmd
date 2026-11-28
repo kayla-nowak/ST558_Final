@@ -12,6 +12,8 @@ library(tidyverse)
 library(ggplot2)
 ```
 
+## Introduction
+
 ## Data Set-Up
 
 Import downloaded raw CSV data.
@@ -19,7 +21,7 @@ Import downloaded raw CSV data.
 Convert to R-friendly variable names using the `janitor` package, and force data to classic tibble structure (instead of `spc_tbl_` ).
 
 ```{r}
-mxmh_raw <- read_csv("data/mxmh_survey_results.csv")
+mxmh_raw <- read_csv("data/mxmh_survey_results.csv", show_col_types = FALSE)
 mxmh_raw <- janitor::clean_names(as_tibble(mxmh_raw))
 ```
 
@@ -27,33 +29,127 @@ First glance at raw data:
 
 ```{r}
 str(mxmh_raw)
-psych::describe(mxmh_raw |> select(where(is.numeric))) |> select(n, min, max, mean) 
+psych::describe(mxmh_raw) |> select(n, min, max, mean) 
 ```
 
+Basic data cleaning:
 
+- assign categorical data as factors (some ordinal)
+- derive `musician` status as a composite of `instrumentalist` and `composer`
+- drop `permissions` variable (all records granted permission)
+- drop `timestamp` variable (not relevant for analysis)
+
+```{r}
+mxmh <- mxmh_raw |>
+  mutate(
+    #Nominal factors:
+    primary_streaming_service = as.factor(primary_streaming_service),
+    fav_genre =as.factor(fav_genre),
+    
+    #Yes/No categorical:
+    across(c("while_working", "instrumentalist", "composer", "exploratory", "foreign_languages"),
+           function(x) factor(x, levels=c("Yes", "No"))),
+    
+    #Freq categorical:
+    across(starts_with("frequency_"),
+           function(x) factor(x, levels=c("Never", "Rarely", "Sometimes", "Very frequently"), ordered=TRUE)),
+    
+    #Effect categorical:
+    music_effects = factor(music_effects, levels=c("Worsen", "No effect", "Improve"), ordered=TRUE),
+    
+    #Derive musician status:
+    musician = case_when(
+      instrumentalist == "Yes" & composer== "Yes" ~ "Instrumentalist and Composer",
+      instrumentalist =="Yes"  ~ "Instrumentalist Only",
+      composer == "Yes"  ~ "Composer Only",
+      TRUE ~ "Other/Non-Musician"),
+    musician = as.factor(musician)
+    ) |> 
+  select(-permissions, -timestamp)
+
+str(mxmh)
+
+#Check musician derivation:
+mxmh |> group_by(musician, instrumentalist, composer) |> 
+  summarize(n=n(), .groups = "drop") |> print()
+```
 
 ## Exploratory Data Analysis
 
-**Assess Missingness:**
+### Assess Missingness:
+
+```{r}
+mxmh |> is.na() |> colSums()
+```
+
+- `bpm` has a high degree of missingness (n=107). The survey creator noted that this field was a bit difficult to answer and was an optional response field.
+- `music_effects` is missing for 8 records. As the outcome of interest, these 8 records will need to be excluded
+- several other variables have minimal missingness (\<5 missing records) and do not present immediate concerns for model fitting.
+
+*Update the working dataset:*
+
+- drop the 8 records missing primary outcome
+- remove `bpm` since this will not be used
+- remove `instrumentalist` and `composer` since the `musician` derivation has been checked
+
+```{r}
+mxmh <- mxmh |> 
+  filter(!is.na(music_effects)) |>
+  select(-c(bpm,instrumentalist,composer))
+```
+
+### Distribution Checks:
+
+**Frequency review for categorical variables:**
+
+```{r}
+factors <- names(mxmh |> select(where(is.factor)))
+
+lapply(factors, function(x) {
+  #Univariate frequency
+  freq <- table(mxmh[[x]], useNA = "ifany")
+
+  #Clean storage of freqs + percents
+  tibble(
+    variable = x,
+    level = names(freq),
+    n = as.numeric(freq),
+    pct = round(100 * prop.table(freq), 2)
+  )
+})  #implicit print of the list
+```
+
+- `primary_streaming_service` has sparsity concerns (1% Pandora). Since this variable already has an "Other" category, collapse Pandora into the "Other" level to provide a better chance of model stability.
+- `fav_genre` has 16 levels, some of which are extremely sparse. However, this variable is not of interest for modeling, so this is a non-issue.
+- `frequency_gospel` has sparsity concerns (2% Very Frequent listeners).
+- `frequency_latin` has some sparsity concerns (4% Very Frequent listeners).
+
+
+*Update the working dataset:*
+
+- derive new, collapsed version of `primary_streaming_service`
+
+```{r}
+mxmh <- mxmh |>
+  mutate(streaming_collapsed = 
+            case_when(primary_streaming_service == "Pandora" ~ "Other streaming service",
+                      TRUE ~ primary_streaming_service),
+         streaming_collapsed = as.factor(streaming_collapsed)
+  )
+
+#QC derivation:
+table(mxmh$primary_streaming_service,mxmh$streaming_collapsed)
+```
+
+
+**Review summary stats for numeric variables:**
+
+
+### Pre-Modeling Checks:
 
 ```{r}
 
 ```
-
-
-**Distribution Checks:**
-
-```{r}
-
-```
-
-
-**Pre-Modeling Checks:**
-
-```{r}
-
-```
-
 
 ## Model Building
 
@@ -71,14 +167,11 @@ Cross Validation 5F...
 
 ```
 
-
 ### Determine Best Overall
 
 ```{r}
 
 ```
-
-
 
 ### Final Model
 
