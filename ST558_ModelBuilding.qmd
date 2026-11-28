@@ -36,8 +36,8 @@ Basic data cleaning:
 
 - assign categorical data as factors (some ordinal)
 - derive `musician` status as a composite of `instrumentalist` and `composer`
-- drop `permissions` variable (all records granted permission)
-- drop `timestamp` variable (not relevant for analysis)
+- remove `permissions` variable (all records granted permission)
+- remove `timestamp` variable (not relevant for analysis)
 
 ```{r}
 mxmh <- mxmh_raw |>
@@ -128,9 +128,11 @@ lapply(factors, function(x) {
 *Update the working dataset:*
 
 - derive new, collapsed version of `primary_streaming_service`
+- remove `fav_genre` since this is not of interest
 
 ```{r}
 mxmh <- mxmh |>
+  select(-fav_genre) |>
   mutate(streaming_collapsed = 
             case_when(primary_streaming_service == "Pandora" ~ "Other streaming service",
                       TRUE ~ primary_streaming_service),
@@ -143,6 +145,59 @@ table(mxmh$primary_streaming_service,mxmh$streaming_collapsed)
 
 
 **Review summary stats for numeric variables:**
+
+```{r}
+summary(mxmh |> select(where(is.numeric)))
+```
+
+- `hours_per_day` appears to be heavily skewed with extremely high outliers. Investigate further.
+- mental health variables (0-10, discrete) could be treated as either continuous or categorical. Investigate further.
+
+Investigate `hours_per_day`:
+
+```{r}
+#Histogram
+ggplot(mxmh, aes(x=hours_per_day)) +
+  geom_histogram() + theme_minimal()
+
+#Frequencies
+xtabs(~hours_per_day, data=mxmh)
+```
+
+This was a tough call...\
+
+Since this project is focused on prediction, I chose to exclude the 3 extreme outlier records who reported 24 hours of daily music listing. 
+
+- In my opinion, 24 hours of daily music is impossible (people need to sleep).
+- I could see some people arguing that music played while sleeping counts as "passive" listening, but this is a stretch and not representative of a general population.
+- The next highest report is 20 hours. This is still an outlier, but it is both possible and plausible (4 hours of sleep + 20 hours awake with music playing) .: these remain in the data for modeling.
+
+
+Investigate the mental health variables:
+
+```{r}
+g <- ggplot(mxmh, aes(x=music_effects, fill=music_effects) ) +
+  scale_fill_hue() + theme_minimal()
+
+g + geom_violin(aes(y=anxiety))
+g + geom_violin(aes(y=depression))
+g + geom_violin(aes(y=insomnia))
+g + geom_violin(aes(y=ocd))
+```
+
+- The continuous assumption is reasonable.
+- `anxiety` and `depression` have differing outcome level distributions and are most likely to have an an association.
+- `insomnia` may have an association.
+- `ocd` shows little evidence of an association, and generally low-prevalence in the sample data.
+
+
+*Update working data:*
+
+- drop the 3 records reporting 24hr/day listing time
+
+```{r}
+mxmh <- mxmh |> filter(hours_per_day < 24)
+```
 
 
 ### Pre-Modeling Checks:

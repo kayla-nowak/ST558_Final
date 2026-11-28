@@ -244,8 +244,8 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <ul>
 <li>assign categorical data as factors (some ordinal)</li>
 <li>derive <code>musician</code> status as a composite of <code>instrumentalist</code> and <code>composer</code></li>
-<li>drop <code>permissions</code> variable (all records granted permission)</li>
-<li>drop <code>timestamp</code> variable (not relevant for analysis)</li>
+<li>remove <code>permissions</code> variable (all records granted permission)</li>
+<li>remove <code>timestamp</code> variable (not relevant for analysis)</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh_raw <span class="sc">|&gt;</span></span>
@@ -632,17 +632,19 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <p><em>Update the working dataset:</em></p>
 <ul>
 <li>derive new, collapsed version of <code>primary_streaming_service</code></li>
+<li>remove <code>fav_genre</code> since this is not of interest</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">streaming_collapsed =</span> </span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>            <span class="fu">case_when</span>(primary_streaming_service <span class="sc">==</span> <span class="st">"Pandora"</span> <span class="sc">~</span> <span class="st">"Other streaming service"</span>,</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>                      <span class="cn">TRUE</span> <span class="sc">~</span> primary_streaming_service),</span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>         <span class="at">streaming_collapsed =</span> <span class="fu">as.factor</span>(streaming_collapsed)</span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="co">#QC derivation:</span></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(mxmh<span class="sc">$</span>primary_streaming_service,mxmh<span class="sc">$</span>streaming_collapsed)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>fav_genre) <span class="sc">|&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">streaming_collapsed =</span> </span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>            <span class="fu">case_when</span>(primary_streaming_service <span class="sc">==</span> <span class="st">"Pandora"</span> <span class="sc">~</span> <span class="st">"Other streaming service"</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>                      <span class="cn">TRUE</span> <span class="sc">~</span> primary_streaming_service),</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>         <span class="at">streaming_collapsed =</span> <span class="fu">as.factor</span>(streaming_collapsed)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="co">#QC derivation:</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(mxmh<span class="sc">$</span>primary_streaming_service,mxmh<span class="sc">$</span>streaming_collapsed)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>                                   
                                     Apple Music
@@ -679,6 +681,115 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 </div>
 </div>
 <p><strong>Review summary stats for numeric variables:</strong></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(mxmh <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">where</span>(is.numeric)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      age        hours_per_day       anxiety        depression    
+ Min.   :10.00   Min.   : 0.000   Min.   : 0.00   Min.   : 0.000  
+ 1st Qu.:18.00   1st Qu.: 2.000   1st Qu.: 4.00   1st Qu.: 2.000  
+ Median :21.00   Median : 3.000   Median : 6.00   Median : 5.000  
+ Mean   :25.14   Mean   : 3.591   Mean   : 5.85   Mean   : 4.804  
+ 3rd Qu.:28.00   3rd Qu.: 5.000   3rd Qu.: 8.00   3rd Qu.: 7.000  
+ Max.   :89.00   Max.   :24.000   Max.   :10.00   Max.   :10.000  
+ NAs    :1                                                        
+    insomnia           ocd        
+ Min.   : 0.000   Min.   : 0.000  
+ 1st Qu.: 1.000   1st Qu.: 0.000  
+ Median : 3.000   Median : 2.000  
+ Mean   : 3.753   Mean   : 2.646  
+ 3rd Qu.: 6.000   3rd Qu.: 5.000  
+ Max.   :10.000   Max.   :10.000  
+                                  </code></pre>
+</div>
+</div>
+<ul>
+<li><code>hours_per_day</code> appears to be heavily skewed with extremely high outliers. Investigate further.</li>
+<li>mental health variables (0-10, discrete) could be treated as either continuous or categorical. Investigate further.</li>
+</ul>
+<p>Investigate <code>hours_per_day</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Histogram</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mxmh, <span class="fu">aes</span>(<span class="at">x=</span>hours_per_day)) <span class="sc">+</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>() <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>`stat_bin()` using `bins = 30`. Pick better value `binwidth`.</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="ST558_ModelBuilding_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Frequencies</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">xtabs</span>(<span class="sc">~</span>hours_per_day, <span class="at">data=</span>mxmh)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>hours_per_day
+   0  0.1 0.25  0.5  0.7    1  1.5    2  2.5    3    4  4.5    5    6    7    8 
+   6    1    3   20    1  115   15  171    6  118   83    1   54   47   15   29 
+   9   10   11   12   13   14   15   16   18   20   24 
+   3   20    1    9    1    1    2    1    1    1    3 </code></pre>
+</div>
+</div>
+<p>This was a tough call…<br>
+</p>
+<p>Since this project is focused on prediction, I chose to exclude the 3 extreme outlier records who reported 24 hours of daily music listing.</p>
+<ul>
+<li>In my opinion, 24 hours of daily music is impossible (people need to sleep).</li>
+<li>I could see some people arguing that music played while sleeping counts as “passive” listening, but this is a stretch and not representative of a general population.</li>
+<li>The next highest report is 20 hours. This is still an outlier, but it is both possible and plausible (4 hours of sleep + 20 hours awake with music playing) .: these remain in the data for modeling.</li>
+</ul>
+<p>Investigate the mental health variables:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(mxmh, <span class="fu">aes</span>(<span class="at">x=</span>music_effects, <span class="at">fill=</span>music_effects) ) <span class="sc">+</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_hue</span>() <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>g <span class="sc">+</span> <span class="fu">geom_violin</span>(<span class="fu">aes</span>(<span class="at">y=</span>anxiety))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="ST558_ModelBuilding_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>g <span class="sc">+</span> <span class="fu">geom_violin</span>(<span class="fu">aes</span>(<span class="at">y=</span>depression))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="ST558_ModelBuilding_files/figure-html/unnamed-chunk-11-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>g <span class="sc">+</span> <span class="fu">geom_violin</span>(<span class="fu">aes</span>(<span class="at">y=</span>insomnia))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="ST558_ModelBuilding_files/figure-html/unnamed-chunk-11-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>g <span class="sc">+</span> <span class="fu">geom_violin</span>(<span class="fu">aes</span>(<span class="at">y=</span>ocd))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="ST558_ModelBuilding_files/figure-html/unnamed-chunk-11-4.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li>The continuous assumption is reasonable.</li>
+<li><code>anxiety</code> and <code>depression</code> have differing outcome level distributions and are most likely to have an an association.</li>
+<li><code>insomnia</code> may have an association.</li>
+<li><code>ocd</code> shows little evidence of an association, and generally low-prevalence in the sample data.</li>
+</ul>
+<p><em>Update working data:</em></p>
+<ul>
+<li>drop the 3 records reporting 24hr/day listing time</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span> <span class="fu">filter</span>(hours_per_day <span class="sc">&lt;</span> <span class="dv">24</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 </section>
 <section id="pre-modeling-checks" class="level3">
 <h3 class="anchored" data-anchor-id="pre-modeling-checks">Pre-Modeling Checks:</h3>
