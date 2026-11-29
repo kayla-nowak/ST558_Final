@@ -10,6 +10,8 @@ format: html
  
 library(tidyverse)
 library(ggplot2)
+library(rsample)    #for splitting train/test data
+library(tidymodels) #for modeling
 ```
 
 ## Introduction
@@ -70,9 +72,9 @@ mxmh <- mxmh_raw |>
     
     #Derive musician status:
     musician = case_when(
-      instrumentalist == "Yes" | composer== "Yes" ~ "Musician",
+      instrumentalist == "Yes" | composer== "Yes" ~ "Yes",
       is.na(instrumentalist)  & is.na(composer) ~ NA,
-      TRUE ~ "Other/Non-Musician"),
+      TRUE ~ "No"),
     musician = as.factor(musician)
     ) |> 
   select(-permissions, -timestamp)
@@ -223,11 +225,11 @@ mxmh <- mxmh |>
 
 ### Pre-Modeling Checks
 
-Does daily listening appear to be associated? - Maybe!
+Does daily listening appear to be associated? - Maybe, but probably not
 
 ```{r}
 ggplot(mxmh, aes(x=music_effects2, y=hours_per_day, fill=music_effects2)) +
-  geom_violin() + scale_fill_hue() + theme_minimal()
+  geom_boxplot() + scale_fill_hue() + theme_minimal()
 ```
 
 Do any of the categorical variables need to be strata for train/test? - Nope, all reasonably distributed
@@ -242,16 +244,100 @@ prop.table(table(mxmh$musician, mxmh$music_effects2), margin=2) |> round(2)
 
 ## Model Building
 
+Prediction models aim to classify the binary outcome of perceived impact of music on mental health (Improved vs. Not Improved). Candidate predictors include:
 
-### Split Data
+1. age (continuous; years)
+2. number of hours the respondent listens to music per day (continuous; hours)
+3. listens to music while working or studying (categorical; Yes/No)
+4. actively explores new artists/genres (categorical; Yes/No)
+5. regularly listens to music with lyrics in a different language (categorical; Yes/No)
+6. is a musician (categorical; Yes/No)
 
 Set seed and split the data into training and test sets (70:30).
+
+```{r}
+set.seed(456)
+
+mxmh_split <- initial_split(mxmh, prop = 0.7)
+mxmh_train <- training(mxmh_split)
+mxmh_test  <- testing(mxmh_split)
+```
+
+**Tidymodel Recipe:**
+
+*recipe()* specifies that the music effect (2-level) is the response variable, and all other variables on the dataset (`.`) are predictors. Note that only the training data is used in the recipe - the test data is only used at the very end of model building.
+
+*update_role()* specifies that the four mental health ratings (anxiety, depression, insomnia, and ocd) should not be used as predictors. Instead these variables are reassigned to the custom role "cohort", which preserves these variables on the dataset.
+
+*step_dummy()* specifies which variables need to have dummy coding applied for modeling. Here, I used a role selector function to automatically select all un-ordered factor variables.
+
+
+```{r}
+mxmh_rec <-
+  recipe(music_effects2 ~ ., data = mxmh_train) |>
+  update_role(anxiety, depression, insomnia, ocd, new_role = "cohort") |>
+  step_dummy(all_nominal_predictors()) 
+
+summary(mxmh_rec)
+```
+
+
+**Tidymodel Specification:**
+
+For a binary outcome, I chose to use logistic regression with the glm engine.
+
+***say more about this!!***
+
+```{r}
+mxmh_mod <- 
+  logistic_reg() |> 
+  set_engine("glm")
+```
+
+**Tidymodel Workflow:**
+
+```{r}
+mxmh_wfl <- workflow() |>
+  add_recipe(mxmh_rec) |>
+  add_model(mxmh_mod)
+
+mxmh_wfl
+```
+
+Tidymodel fit (wont actually use this?... look at tree method)
+
+```{r}
+mxmh_fit <- mxmh_wfl |>
+  fit(mxmh_train)
+
+#Tidy summary:
+mxmh_fit |>
+  tidy()
+
+```
+
+
+### Classification Tree
+
+About...
 
 ```{r}
 
 ```
 
-### Determine Best-in-Family
+
+### Random Forest
+
+About...
+
+```{r}
+
+```
+
+
+### Performance Assessment
+
+**Determine Best-in-Family**
 
 Cross Validation 5F...
 
@@ -259,12 +345,12 @@ Cross Validation 5F...
 
 ```
 
-### Determine Best Overall
+**Determine Best Overall**
 
 ```{r}
 
 ```
 
-### Final Model
+## Final Model
 
 Discussion...

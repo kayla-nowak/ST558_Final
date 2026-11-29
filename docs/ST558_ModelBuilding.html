@@ -150,7 +150,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rsample)    <span class="co">#for splitting train/test data</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidymodels) <span class="co">#for modeling</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="introduction" class="level2">
 <h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
@@ -275,9 +277,9 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    </span>
 <span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Derive musician status:</span></span>
 <span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">musician =</span> <span class="fu">case_when</span>(</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>      instrumentalist <span class="sc">==</span> <span class="st">"Yes"</span> <span class="sc">|</span> composer<span class="sc">==</span> <span class="st">"Yes"</span> <span class="sc">~</span> <span class="st">"Musician"</span>,</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>      instrumentalist <span class="sc">==</span> <span class="st">"Yes"</span> <span class="sc">|</span> composer<span class="sc">==</span> <span class="st">"Yes"</span> <span class="sc">~</span> <span class="st">"Yes"</span>,</span>
 <span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(instrumentalist)  <span class="sc">&amp;</span> <span class="fu">is.na</span>(composer) <span class="sc">~</span> <span class="cn">NA</span>,</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="st">"Other/Non-Musician"</span>),</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="st">"No"</span>),</span>
 <span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">musician =</span> <span class="fu">as.factor</span>(musician)</span>
 <span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span> </span>
 <span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>permissions, <span class="sc">-</span>timestamp)</span>
@@ -286,22 +288,22 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(mxmh<span class="sc">$</span>musician, <span class="at">useNA =</span> <span class="st">"ifany"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
-          Musician Other/Non-Musician               &lt;NA&gt; 
-               269                466                  1 </code></pre>
+  No  Yes &lt;NA&gt; 
+ 466  269    1 </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="sc">|&gt;</span> <span class="fu">group_by</span>(musician, instrumentalist, composer) <span class="sc">|&gt;</span> </span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">n=</span><span class="fu">n</span>(), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span> <span class="fu">print</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 7 × 4
-  musician           instrumentalist composer     n
-  &lt;fct&gt;              &lt;fct&gt;           &lt;fct&gt;    &lt;int&gt;
-1 Musician           Yes             Yes         92
-2 Musician           Yes             No         143
-3 Musician           No              Yes         33
-4 Musician           &lt;NA&gt;            Yes          1
-5 Other/Non-Musician No              No         464
-6 Other/Non-Musician &lt;NA&gt;            No           2
-7 &lt;NA&gt;               &lt;NA&gt;            &lt;NA&gt;         1</code></pre>
+  musician instrumentalist composer     n
+  &lt;fct&gt;    &lt;fct&gt;           &lt;fct&gt;    &lt;int&gt;
+1 No       No              No         464
+2 No       &lt;NA&gt;            No           2
+3 Yes      Yes             Yes         92
+4 Yes      Yes             No         143
+5 Yes      No              Yes         33
+6 Yes      &lt;NA&gt;            Yes          1
+7 &lt;NA&gt;     &lt;NA&gt;            &lt;NA&gt;         1</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Drop instrumentalist and composer since checked:</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="sc">-</span>instrumentalist, <span class="sc">-</span>composer)</span>
@@ -339,7 +341,7 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
  $ insomnia                  : num [1:736] 1 2 10 3 5 7 6 5 0 5 ...
  $ ocd                       : num [1:736] 0 1 2 3 9 7 0 3 0 1 ...
  $ music_effects             : Factor w/ 3 levels "Worsen","No effect",..: NA NA 2 3 3 3 3 3 3 3 ...
- $ musician                  : Factor w/ 2 levels "Musician","Other/Non-Musician": 1 2 2 1 2 1 1 2 2 2 ...</code></pre>
+ $ musician                  : Factor w/ 2 levels "No","Yes": 2 1 1 2 1 2 2 1 1 1 ...</code></pre>
 </div>
 </div>
 </section>
@@ -628,10 +630,10 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 
 [[23]]
 # A tibble: 2 × 4
-  variable level                  n pct        
-  &lt;chr&gt;    &lt;chr&gt;              &lt;dbl&gt; &lt;table[1d]&gt;
-1 musician Musician             266 36.69      
-2 musician Other/Non-Musician   459 63.31      </code></pre>
+  variable level     n pct        
+  &lt;chr&gt;    &lt;chr&gt; &lt;dbl&gt; &lt;table[1d]&gt;
+1 musician No      459 63.31      
+2 musician Yes     266 36.69      </code></pre>
 </div>
 </div>
 <p><em>Regarding the outcome:</em></p>
@@ -758,10 +760,10 @@ Not Improved     Improved
 </section>
 <section id="pre-modeling-checks" class="level3">
 <h3 class="anchored" data-anchor-id="pre-modeling-checks">Pre-Modeling Checks</h3>
-<p>Does daily listening appear to be associated? - Maybe!</p>
+<p>Does daily listening appear to be associated? - Maybe, but probably not</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mxmh, <span class="fu">aes</span>(<span class="at">x=</span>music_effects2, <span class="at">y=</span>hours_per_day, <span class="at">fill=</span>music_effects2)) <span class="sc">+</span></span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_violin</span>() <span class="sc">+</span> <span class="fu">scale_fill_hue</span>() <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span> <span class="fu">scale_fill_hue</span>() <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -795,33 +797,133 @@ Not Improved     Improved
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>musician, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>                    
-                     Not Improved Improved
-  Musician                   0.25     0.40
-  Other/Non-Musician         0.75     0.60</code></pre>
+<pre><code>     
+      Not Improved Improved
+  No          0.75     0.60
+  Yes         0.25     0.40</code></pre>
 </div>
 </div>
 </section>
 </section>
 <section id="model-building" class="level2">
 <h2 class="anchored" data-anchor-id="model-building">Model Building</h2>
-<section id="split-data" class="level3">
-<h3 class="anchored" data-anchor-id="split-data">Split Data</h3>
+<p>Prediction models aim to classify the binary outcome of perceived impact of music on mental health (Improved vs.&nbsp;Not Improved). Candidate predictors include:</p>
+<ol type="1">
+<li>age (continuous; years)</li>
+<li>number of hours the respondent listens to music per day (continuous; hours)</li>
+<li>listens to music while working or studying (categorical; Yes/No)</li>
+<li>actively explores new artists/genres (categorical; Yes/No)</li>
+<li>regularly listens to music with lyrics in a different language (categorical; Yes/No)</li>
+<li>is a musician (categorical; Yes/No)</li>
+</ol>
 <p>Set seed and split the data into training and test sets (70:30).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">456</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>mxmh_split <span class="ot">&lt;-</span> <span class="fu">initial_split</span>(mxmh, <span class="at">prop =</span> <span class="fl">0.7</span>)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>mxmh_train <span class="ot">&lt;-</span> <span class="fu">training</span>(mxmh_split)</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>mxmh_test  <span class="ot">&lt;-</span> <span class="fu">testing</span>(mxmh_split)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Tidymodel Recipe:</strong></p>
+<p><em>recipe()</em> specifies that the music effect (2-level) is the response variable, and all other variables on the dataset (<code>.</code>) are predictors. Note that only the training data is used in the recipe - the test data is only used at the very end of model building.</p>
+<p><em>update_role()</em> specifies that the four mental health ratings (anxiety, depression, insomnia, and ocd) should not be used as predictors. Instead these variables are reassigned to the custom role “cohort”, which preserves these variables on the dataset.</p>
+<p><em>step_dummy()</em> specifies which variables need to have dummy coding applied for modeling. Here, I used a role selector function to automatically select all un-ordered factor variables.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>mxmh_rec <span class="ot">&lt;-</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">recipe</span>(music_effects2 <span class="sc">~</span> ., <span class="at">data =</span> mxmh_train) <span class="sc">|&gt;</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">update_role</span>(anxiety, depression, insomnia, ocd, <span class="at">new_role =</span> <span class="st">"cohort"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_dummy</span>(<span class="fu">all_nominal_predictors</span>()) </span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(mxmh_rec)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 11 × 4
+   variable          type      role      source  
+   &lt;chr&gt;             &lt;list&gt;    &lt;chr&gt;     &lt;chr&gt;   
+ 1 age               &lt;chr [2]&gt; predictor original
+ 2 hours_per_day     &lt;chr [2]&gt; predictor original
+ 3 while_working     &lt;chr [3]&gt; predictor original
+ 4 exploratory       &lt;chr [3]&gt; predictor original
+ 5 foreign_languages &lt;chr [3]&gt; predictor original
+ 6 anxiety           &lt;chr [2]&gt; cohort    original
+ 7 depression        &lt;chr [2]&gt; cohort    original
+ 8 insomnia          &lt;chr [2]&gt; cohort    original
+ 9 ocd               &lt;chr [2]&gt; cohort    original
+10 musician          &lt;chr [3]&gt; predictor original
+11 music_effects2    &lt;chr [3]&gt; outcome   original</code></pre>
+</div>
+</div>
+<p><strong>Tidymodel Specification:</strong></p>
+<p>For a binary outcome, I chose to use logistic regression with the glm engine.</p>
+<p><strong><em>say more about this!!</em></strong></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>mxmh_mod <span class="ot">&lt;-</span> </span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">logistic_reg</span>() <span class="sc">|&gt;</span> </span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(<span class="st">"glm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Tidymodel Workflow:</strong></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>mxmh_wfl <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_recipe</span>(mxmh_rec) <span class="sc">|&gt;</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_model</span>(mxmh_mod)</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>mxmh_wfl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>══ Workflow ════════════════════════════════════════════════════════════════════
+Preprocessor: Recipe
+Model: logistic_reg()
+
+── Preprocessor ────────────────────────────────────────────────────────────────
+1 Recipe Step
+
+• step_dummy()
+
+── Model ───────────────────────────────────────────────────────────────────────
+Logistic Regression Model Specification (classification)
+
+Computational engine: glm </code></pre>
+</div>
+</div>
+<p>Tidymodel fit (wont actually use this?… look at tree method)</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>mxmh_fit <span class="ot">&lt;-</span> mxmh_wfl <span class="sc">|&gt;</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fit</span>(mxmh_train)</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a><span class="co">#Tidy summary:</span></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>mxmh_fit <span class="sc">|&gt;</span></span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tidy</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 7 × 5
+  term                 estimate std.error statistic   p.value
+  &lt;chr&gt;                   &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+1 (Intercept)           1.49      0.341       4.38  0.0000118
+2 age                  -0.00424   0.00905    -0.469 0.639    
+3 hours_per_day        -0.0559    0.0393     -1.42  0.155    
+4 while_working_No     -0.869     0.251      -3.46  0.000549 
+5 exploratory_No       -0.537     0.225      -2.39  0.0169   
+6 foreign_languages_No  0.126     0.218       0.577 0.564    
+7 musician_Yes          0.378     0.227       1.66  0.0965   </code></pre>
+</div>
+</div>
+<section id="classification-tree" class="level3">
+<h3 class="anchored" data-anchor-id="classification-tree">Classification Tree</h3>
+<p>About…</p>
 </section>
-<section id="determine-best-in-family" class="level3">
-<h3 class="anchored" data-anchor-id="determine-best-in-family">Determine Best-in-Family</h3>
+<section id="random-forest" class="level3">
+<h3 class="anchored" data-anchor-id="random-forest">Random Forest</h3>
+<p>About…</p>
+</section>
+<section id="performance-assessment" class="level3">
+<h3 class="anchored" data-anchor-id="performance-assessment">Performance Assessment</h3>
+<p><strong>Determine Best-in-Family</strong></p>
 <p>Cross Validation 5F…</p>
+<p><strong>Determine Best Overall</strong></p>
 </section>
-<section id="determine-best-overall" class="level3">
-<h3 class="anchored" data-anchor-id="determine-best-overall">Determine Best Overall</h3>
 </section>
-<section id="final-model" class="level3">
-<h3 class="anchored" data-anchor-id="final-model">Final Model</h3>
+<section id="final-model" class="level2">
+<h2 class="anchored" data-anchor-id="final-model">Final Model</h2>
 <p>Discussion…</p>
 
 
-</section>
 </section>
 
 </main> <!-- /main -->
