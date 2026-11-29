@@ -10,22 +10,22 @@ format: html
  
 library(tidyverse)
 library(ggplot2)
-library(rsample)    #for splitting train/test data
-library(tidymodels) #for modeling
+library(rsample)
+library(tidymodels)
+library(tree)
 ```
 
 ## Introduction
 
-This vignette follows the model building process used to create a prediction model for the perceived impact of music listening habits on mental health. The primary outcome is a binary variable (Improved, No Improvement), and classification modeling methods will be used.
+This vignette follows the model building process used to create a prediction model for the perceived impact of music listening habits on mental health. The primary outcome is a binary variable (Success = Improve vs. Failure = Not Improve), and classification modeling methods will be used.
 
 Data used in this analysis came from the "Music and Mental Health" (MXMH) survey, collected by Catherine Rasgaitis in 2022. This data is available for public use on [kaggle.com](https://www.kaggle.com/datasets/catherinerasgaitis/mxmh-survey-results).
 
-In addition to the outcome of interest, this dataset includes variables pertaining to: 
+In addition to the outcome of interest, this dataset includes variables pertaining to:
 
 - age and musician status/types,
 - music listening habits, and
 - mental health rankings.
-
 
 ## Data Set-Up
 
@@ -48,12 +48,18 @@ psych::describe(mxmh_raw) |> select(n, min, max, mean)
 Basic data cleaning:
 
 - assign categorical data as factors
+- derive `music_effects2` as a binary collapse of the original 3-level variable
+    - the outcome of interest is the simply dichotomy (i.e., Improve vs. Not)
+    - the original 'Worsen' category is extremely sparse anyways (~2% of sample)
+    - use binary factor coding with labels in preparation for modeling
 - derive `musician` status as a composite of `instrumentalist` and `composer`
+- drop any records missing the outcome variable (music effects)
 - remove `permissions` variable (all records granted permission)
 - remove `timestamp` variable (timestamp record ID is not relevant)
 
 ```{r}
 mxmh <- mxmh_raw |>
+  filter(!is.na(music_effects)) |>
   mutate(
     #Nominal factors:
     primary_streaming_service = as.factor(primary_streaming_service),
@@ -70,6 +76,12 @@ mxmh <- mxmh_raw |>
     #Effect categorical:
     music_effects = factor(music_effects, levels=c("Worsen", "No effect", "Improve")),
     
+    #Derive binary effect:
+    music_effects2 = case_when(music_effects %in% c("Worsen", "No effect") ~ 0,
+                               music_effects=="Improve" ~ 1),
+    music_effects2 = factor(music_effects2, 
+                            levels=c(0,1), labels=c("Not Improve", "Improve")),
+    
     #Derive musician status:
     musician = case_when(
       instrumentalist == "Yes" | composer== "Yes" ~ "Yes",
@@ -79,20 +91,25 @@ mxmh <- mxmh_raw |>
     ) |> 
   select(-permissions, -timestamp)
 
+
+#Check effects derivation:
+table(mxmh$music_effects, mxmh$music_effects2, useNA = "ifany")
+
+
 #Check musician derivation:
 table(mxmh$musician, useNA = "ifany")
 
 mxmh |> group_by(musician, instrumentalist, composer) |> 
   summarize(n=n(), .groups = "drop") |> print()
 
-#Drop instrumentalist and composer since checked:
-mxmh <- mxmh |> select(-instrumentalist, -composer)
+
+#Drop derivation sources (not needed once checked):
+mxmh <- mxmh |> select(-music_effects, -instrumentalist, -composer)
 
 #Check structure of updated data:
 str(mxmh)
 
 ```
-
 
 ## Exploratory Data Analysis
 
@@ -103,7 +120,6 @@ mxmh |> is.na() |> colSums()
 ```
 
 - `bpm` has a high degree of missingness (n=107) and is not of interest for modeling. This variable can be ignored/dropped.
-- `music_effects` is missing for 8 records. As the outcome of interest, these 8 records will need to be excluded.
 - `age`, `while_working`, and `musician` are planned model predictors and missing records will need to be excluded.
 
 *Update the working dataset:*
@@ -113,7 +129,6 @@ mxmh |> is.na() |> colSums()
 
 ```{r}
 mxmh <- mxmh |> 
-  filter(!is.na(music_effects)) |>
   filter(!is.na(age)) |>
   filter(!is.na(while_working)) |>
   filter(!is.na(musician)) |>
@@ -139,50 +154,33 @@ lapply(factors, function(x) {
 })  #implicit print of the list
 ```
 
-*Regarding the outcome:*
-
-The outcome of interest (`music_effects`) is a three-level variable with heavily skewed distribution: 2% Worsened, 23% No effect, 74% Improved. As such, I chose to collapse the outcome as a two-level dichotomy:  Improved vs. Not (No effect or Worsened).
-
-This still provides an interesting predictive modeling analysis, while working within the modeling methods covered in ST 558. However, I wanted to acknowledge that more advanced glm methods could likely accommodate this level of skewness/sparsity in a 3-level outcome.
-
-*Regarding predictors:*
-
 - `primary_streaming_service` and `fav_genre` are not a compelling candidate predictors and can be ignored/dropped
 - `frequency_<genre>` variables are also not compelling predictor candidates (plus these would add 16 x 3 dummy coded variables to the model)
 - This leaves `while_working`, `exploratory`, `foreign_languages`, and `musician` as categorical predictors. The 3 records missing a response for `foreign_languages` need to be removed.
 
 *Update the working dataset:*
 
-- derive 2-level version of music_effects
 - exclude records missing the foreign_languages predictor
 - drop variables that are no longer of interest for modeling
 
 ```{r}
 mxmh <- mxmh |>
   filter(!is.na(foreign_languages)) |>
-  select(-c(primary_streaming_service, fav_genre, starts_with("freq"))) |>
-  mutate(music_effects2 = case_when(music_effects %in% c("Worsen", "No effect") ~ "Not Improved",
-                                    music_effects=="Improve" ~ "Improved"),
-         music_effects2 = relevel(as.factor(music_effects2), ref="Not Improved")) |>
-  select(-music_effects)
-
-#Check derivation
-table(mxmh$music_effects2, useNA = "ifany")
+  select(-c(primary_streaming_service, fav_genre, starts_with("freq"))) 
 
 #Check remaining contents of dataset
 names(mxmh)
 ```
 
-
 ### Continuous Variables
 
 ```{r}
-summary(mxmh |> select(where(is.numeric)))
+summary(mxmh |> select(where(is.numeric)) )
 ```
 
 - `age` spans a wide range, but appears to have a reasonable distribution. Check age x outcome.
 - `hours_per_day` appears to be heavily skewed with extremely high outliers. Investigate further.
--  mental health variables (range: 0-10) could be treated as continuous or categorical. However, my bigger concern is that these variables could be confounders for the outcome of interest. Exclude from model, but preserve for any post-hoc investigation of mental health cohorts.
+- mental health variables (range: 0-10) could be treated as continuous or categorical. However, my bigger concern is that these variables could be confounders for the outcome of interest. Exclude from model, but preserve for any post-hoc investigation of mental health cohorts.
 
 **Investigate age x outcome:**
 
@@ -191,7 +189,7 @@ ggplot(mxmh, aes(x=age, group=music_effects2, fill=music_effects2)) +
   geom_density(alpha=0.3) + theme_minimal()
 ```
 
-Age distributions are reasonably similar distribution across outcome levels (no sign of complete separation). 
+Age distributions are reasonably similar distribution across outcome levels (no sign of complete separation).
 
 **Investigate hours of music per day:**
 
@@ -212,7 +210,6 @@ Since this project is focused on prediction, I chose to exclude the 3 extreme ou
 - I could see some people arguing that music played while sleeping counts as "passive" listening, but this is a stretch and not representative of a general population.
 - The next highest report is 20 hours. This is still an outlier, but it is both possible and plausible (4 hours of sleep + 20 hours awake with music playing) .: these remain in the data for modeling.
 
-
 *Update working data:*
 
 - drop the 3 records reporting 24hr/day listing time
@@ -221,7 +218,6 @@ Since this project is focused on prediction, I chose to exclude the 3 extreme ou
 mxmh <- mxmh |>
   filter(hours_per_day < 24)
 ```
-
 
 ### Pre-Modeling Checks
 
@@ -241,89 +237,143 @@ prop.table(table(mxmh$foreign_languages, mxmh$music_effects2), margin=2) |> roun
 prop.table(table(mxmh$musician, mxmh$music_effects2), margin=2) |> round(2) 
 ```
 
-
 ## Model Building
 
-Prediction models aim to classify the binary outcome of perceived impact of music on mental health (Improved vs. Not Improved). Candidate predictors include:
+Prediction models aim to classify the binary outcome of perceived impact of music on mental health (Improve vs. Not Improve). Candidate predictors include:
 
-1. age (continuous; years)
-2. number of hours the respondent listens to music per day (continuous; hours)
-3. listens to music while working or studying (categorical; Yes/No)
-4. actively explores new artists/genres (categorical; Yes/No)
-5. regularly listens to music with lyrics in a different language (categorical; Yes/No)
-6. is a musician (categorical; Yes/No)
+1.  age (continuous; years)
+2.  number of hours the respondent listens to music per day (continuous; hours)
+3.  listens to music while working or studying (categorical; Yes/No)
+4.  actively explores new artists/genres (categorical; Yes/No)
+5.  regularly listens to music with lyrics in a different language (categorical; Yes/No)
+6.  is a musician (categorical; Yes/No)
 
-Set seed and split the data into training and test sets (70:30).
+**Data Partitions**
+
+Set seed and split the data into training and test sets (70:30).\
+Then partition the training set into 5 folds for cross-validation.
 
 ```{r}
 set.seed(456)
 
+#Split train (70%) + test (30%) 
 mxmh_split <- initial_split(mxmh, prop = 0.7)
 mxmh_train <- training(mxmh_split)
 mxmh_test  <- testing(mxmh_split)
+
+#Partition training into 5 folds
+mxmh_folds <- vfold_cv(mxmh_train, 5)
 ```
 
-**Tidymodel Recipe:**
+**Modeling Methods**
 
-*recipe()* specifies that the music effect (2-level) is the response variable, and all other variables on the dataset (`.`) are predictors. Note that only the training data is used in the recipe - the test data is only used at the very end of model building.
+Two families of models are considered: Classification Tree and Random Forest.
 
-*update_role()* specifies that the four mental health ratings (anxiety, depression, insomnia, and ocd) should not be used as predictors. Instead these variables are reassigned to the custom role "cohort", which preserves these variables on the dataset.
+- The `mxmh_folds` dataset and cross-validation methods will be used to identify the best model within each family.
+- Then `mxmh_train` and `mxmh_test` datasets will be used for a classic train-vs-test assessment for each of the best-in-family models.
+- The final model will be the best-overall model (either the best classification tree model or the best random forest model).
 
-*step_dummy()* specifies which variables need to have dummy coding applied for modeling. Here, I used a role selector function to automatically select all un-ordered factor variables.
+Log-loss will be the primary metric for assessing performance, but accuracy metrics will also be produced. From EDA, the sample proportion of success was 75% (vs. 25% failure), so these two metrics should be fairly similar but log-loss remains more reliable.
 
-
-```{r}
-mxmh_rec <-
-  recipe(music_effects2 ~ ., data = mxmh_train) |>
-  update_role(anxiety, depression, insomnia, ocd, new_role = "cohort") |>
-  step_dummy(all_nominal_predictors()) 
-
-summary(mxmh_rec)
-```
-
-
-**Tidymodel Specification:**
-
-For a binary outcome, I chose to use logistic regression with the glm engine.
-
-***say more about this!!***
-
-```{r}
-mxmh_mod <- 
-  logistic_reg() |> 
-  set_engine("glm")
-```
-
-**Tidymodel Workflow:**
-
-```{r}
-mxmh_wfl <- workflow() |>
-  add_recipe(mxmh_rec) |>
-  add_model(mxmh_mod)
-
-mxmh_wfl
-```
-
-Tidymodel fit (wont actually use this?... look at tree method)
-
-```{r}
-mxmh_fit <- mxmh_wfl |>
-  fit(mxmh_train)
-
-#Tidy summary:
-mxmh_fit |>
-  tidy()
-
-```
-
+Tidymodels (recipe + model spec + workflow) will be used for model building.
 
 ### Classification Tree
 
-About...
+***About...***
+
+**Define the Tree Recipe:**
+
+Specifies the dataset to be used, which variables are involved, and how the model should approach/handle each variable.
+
+- *recipe()*: the effect of music (binary factor) is the response, and all other variables on the dataset (`.`) are predictors. Note that only the training data is used in the recipe.
+- *update_role()*: the four mental health ratings (anxiety, depression, insomnia, and ocd) should not be used as predictors. Instead these variables are reassigned to the custom role "cohort", which preserves these variables on the dataset.
+- *step_dummy()*: all categorical predictors require dummy coding. Here, I used a role selector function to automatically select all un-ordered factor variables with 'predictor' role.
+- *step_normalize()*: specifies that age and daily music listening should be centered and scaled prior to modeling.
 
 ```{r}
+tree_rec <-
+  recipe(music_effects2 ~ ., data = mxmh_train) |>
+  update_role(anxiety, depression, insomnia, ocd, new_role = "cohort") |>
+  step_dummy(all_nominal_predictors()) |>
+  step_normalize(age, hours_per_day)
+
+summary(tree_rec)
+```
+
+**Define the Model and Engine:**
+
+Specifies the model type (decision tree), model specs, the engine used to run the model (rpart), and the mode of the model.
+
+- for the decision tree, minimal node size was set at 20 while tree depth and cost complexity were specified as the tuning parameters,
+- `classification` mode indicates that the outcome is binary and the tree model needs to perform a classification task (as opposed to a regression task for a continuous outcome).
+
+```{r}
+tree_mod <- decision_tree(tree_depth = tune(),
+                          cost_complexity = tune()) |>
+  set_engine("rpart") |>
+  set_mode("classification")
+```
+
+**Define the Workflow:**
+
+Outlines the model fitting process as a recipe, followed by the model spec.
+
+```{r}
+tree_wfl <- workflow() |>
+  add_recipe(tree_rec) |>
+  add_model(tree_mod)
+
+tree_wfl
+```
+
+
+**Fit the Workflow:**
+
+Use the workflow in conjunction with the 5-fold CV to tune the parameters.
+
+- uses a custom tuning grid with 5x5 levels (folds x ***???***)
+- `mxmh_folds` is the data source for our tuning grid.
+- metrics of interest (accuracy and log-loss) are also specified.
+
+```{r}
+#Define tuning grid:
+tree_grid <- grid_regular(cost_complexity(),
+                          tree_depth(),
+                          levels = c(5, 5))
+
+#Fit with the tuning grid:
+tree_fits<- tree_wfl |>
+  tune_grid(resamples = mxmh_folds,
+            grid = tree_grid,
+            metrics = metric_set(accuracy, mn_log_loss))
+
+#Confirm result structure:
+tree_fits
 
 ```
+
+Identify the "best" tree model and its tuning parameters.
+
+```{r}
+#Isolate relevant metric results
+tree_fits |> 
+  collect_metrics() |>                #25 fits x 2 metrics
+  filter(.metric=="mn_log_loss") |>   #focus on log-loss
+  arrange(mean)                       #sort smallest to largest
+
+#Grab tuned parameters from the best fit
+tree_best_params <- select_best(tree_fits, metric = "mn_log_loss")
+tree_best_params
+```
+
+**Discussion**
+
+The best classification tree has tree depth of 1. This means that only one predictor is needed to fully classify data as success (music *Improves* mental health) vs. failure (music does *Not Improve* mental health).
+
+From the `tree_fits` summary, we can see that alternate fits that considered more predictors had increased complexity costs and/or were worse quality (per the log-loss metric). For example:
+
+- The 6th best model had the same model quality (log-loss = 0.565) for tree depth = 4, but cost complexity was substantially higher(0.1 vs. 0.0000000001 in the best fit)
+- The 10th best model had the same cost complexity for tree depth = 4, but the log-loss metric was less optimal (log-loss = 0.581 vs. 0.565 in the best fit).
 
 
 ### Random Forest
@@ -333,7 +383,6 @@ About...
 ```{r}
 
 ```
-
 
 ### Performance Assessment
 
