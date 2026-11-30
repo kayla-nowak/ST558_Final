@@ -845,8 +845,8 @@ Then partition the training set into 5 folds for cross-validation.</p>
 </ul>
 <p>Log-loss will be the primary metric for assessing performance, but accuracy metrics will also be produced. The outcome sample proportions are nearly a 75:25 split, so log-loss is reliable.</p>
 <p>Tidymodels (recipe + model spec + workflow + fit) will be used for model building.</p>
-<section id="classification-tree" class="level3">
-<h3 class="anchored" data-anchor-id="classification-tree">Classification Tree</h3>
+<section id="tuning-classification-tree" class="level3">
+<h3 class="anchored" data-anchor-id="tuning-classification-tree">Tuning: Classification Tree</h3>
 <p><strong><em>About…</em></strong></p>
 <p><strong>Define the Tree Recipe:</strong></p>
 <p>Specify the dataset to be used, which variables are involved, and how the model should approach/handle each variable.</p>
@@ -1019,12 +1019,12 @@ Computational engine: rpart </code></pre>
 <li>Other multi-branch models achieved the same log-loss but with much higher cost complexity (e.g., lines 11-14 in the above table)</li>
 </ul>
 </section>
-<section id="random-forest" class="level3">
-<h3 class="anchored" data-anchor-id="random-forest">Random Forest</h3>
+<section id="tuning-random-forest" class="level3">
+<h3 class="anchored" data-anchor-id="tuning-random-forest">Tuning: Random Forest</h3>
 <p><strong><em>About…</em></strong></p>
 <p>Note: The Random Forest tidymodel can reuse the same recipe as the classification tree. All the components and steps are exactly the same.</p>
 <p><strong>Define the Model and Engine:</strong></p>
-<p>This time we use the random forest model with the ‘ranger’ engine. Again, ‘classification’ mode specifies that we have a binary outcome and prediction is a classification task.</p>
+<p>This time we use the random forest model with the ranger engine; <code>mtry</code> is the tuning parameter. Again, ‘classification’ mode specifies that we have a binary outcome and prediction is a classification task.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>rf_mod <span class="ot">&lt;-</span> <span class="fu">rand_forest</span>(<span class="at">mtry=</span><span class="fu">tune</span>()) <span class="sc">|&gt;</span></span>
 <span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(<span class="st">"ranger"</span>) <span class="sc">|&gt;</span></span>
@@ -1117,16 +1117,17 @@ Computational engine: ranger </code></pre>
 </div>
 </div>
 <p><strong>Discussion</strong></p>
+<p>The best random forest model has <code>mtry</code> = 1. This means that of the 6 available predictors, only 1 needs to be considered at any given split.</p>
 </section>
 <section id="final-model" class="level3">
 <h3 class="anchored" data-anchor-id="final-model">Final Model</h3>
-<p><strong><em>About…</em></strong></p>
-<p><strong>Best-in-Family: Classification Tree</strong></p>
-<p>Define a final classification tree workflow using the best tree tuning parameters. Then, fit this workflow using the training and test set split (<code>mxmh_split</code>) from the start of model building.</p>
+<p>Now that the best parameters have been identified for each family, the “best-in-family” models can be fit and assessed.</p>
 <ul>
-<li>Using <code>last_fit()</code> automatically performs the training vs.&nbsp;test comparison.</li>
-<li>Specify the usual metrics of interest. Again, log-loss is the primary focus.</li>
+<li>One classification tree is fit, and one random forest model is fit.</li>
+<li>Each model gets a new final workflow that uses the best tuning results as hyperparameters.</li>
+<li>Each model is fit on the <code>mxmh_split</code> data via the <code>last_fit()</code> function. This function automatically fits on the training set and assesses performance on the test set. (Super helpful!)</li>
 </ul>
+<p><strong>Best-in-Family: Classification Tree</strong></p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Final Tree workflow with tuned parameters</span></span>
 <span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>tree_final_wfl <span class="ot">&lt;-</span> tree_wfl <span class="sc">|&gt;</span></span>
@@ -1148,7 +1149,6 @@ Computational engine: ranger </code></pre>
 </div>
 </div>
 <p><strong>Best-in-Family: Random Forest</strong></p>
-<p>Same process as above, but for the best rf tuning parameters. The same training and test set split (<code>mxmh_split</code>) is used to assess performance of the best random forest model.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Final RF workflow with tuned parameters</span></span>
 <span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>rf_final_wfl <span class="ot">&lt;-</span> rf_wfl <span class="sc">|&gt;</span></span>
@@ -1172,10 +1172,11 @@ Computational engine: ranger </code></pre>
 <p><strong>Best-Overall</strong></p>
 <p>Random Forest is the best overall model.</p>
 <ul>
-<li>The best classification tree model had log-loss = <strong><em>0.XXX</em></strong></li>
-<li>The best random forest model had log-loss = <strong><em>0.XXX</em></strong></li>
-<li>The best overall model has minimized log-loss, thus random forest is the winner.</li>
+<li>The best classification tree model had log-loss = <strong><em>0.567</em></strong></li>
+<li>The best random forest model had log-loss = <strong><em>0.547</em></strong></li>
+<li>The best overall model has minimized log-loss, thus random forest is the winner!</li>
 </ul>
+<p>The final model is a random forest model with mtry=1. This model will be used for the API.</p>
 
 
 </section>

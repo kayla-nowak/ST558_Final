@@ -279,7 +279,7 @@ Log-loss will be the primary metric for assessing performance, but accuracy metr
 
 Tidymodels (recipe + model spec + workflow + fit) will be used for model building.
 
-### Classification Tree
+### Tuning: Classification Tree
 
 ***About...***
 
@@ -378,8 +378,7 @@ The best classification tree has tree depth of 1. This means that only one branc
 - Several other 1-branch models had the same log-loss but with higher cost complexity (i.e., lines 2-10 in the above table).
 - Other multi-branch models achieved the same log-loss but with much higher cost complexity (e.g., lines 11-14 in the above table)
 
-
-### Random Forest
+### Tuning: Random Forest
 
 ***About...***
 
@@ -387,7 +386,7 @@ Note: The Random Forest tidymodel can reuse the same recipe as the classificatio
 
 **Define the Model and Engine:**
 
-This time we use the random forest model with the 'ranger' engine. Again, 'classification' mode specifies that we have a binary outcome and prediction is a classification task.
+This time we use the random forest model with the ranger engine; `mtry` is the tuning parameter. Again, 'classification' mode specifies that we have a binary outcome and prediction is a classification task.
 
 ```{r}
 rf_mod <- rand_forest(mtry=tune()) |>
@@ -441,16 +440,19 @@ rf_best_params
 
 **Discussion**
 
+The best random forest model has `mtry` = 1. This means that of the 6 available predictors, only 1 needs to be considered at any given split.
+
+
+
 ### Final Model
 
-***About...***
+Now that the best parameters have been identified for each family, the "best-in-family" models can be fit and assessed.
+
+- One classification tree is fit, and one random forest model is fit.
+- Each model gets a new final workflow that uses the best tuning results as hyperparameters.
+- Each model is fit on the `mxmh_split` data via the `last_fit()` function. This function automatically fits on the training set and assesses performance on the test set. (Super helpful!)
 
 **Best-in-Family: Classification Tree**
-
-Define a final classification tree workflow using the best tree tuning parameters. Then, fit this workflow using the training and test set split (`mxmh_split`) from the start of model building.
-
-- Using `last_fit()` automatically performs the training vs. test comparison.
-- Specify the usual metrics of interest. Again, log-loss is the primary focus.
 
 ```{r}
 #Final Tree workflow with tuned parameters
@@ -467,8 +469,6 @@ tree_final_fit |> collect_metrics()
 ```
 
 **Best-in-Family: Random Forest**
-
-Same process as above, but for the best rf tuning parameters. The same training and test set split (`mxmh_split`) is used to assess performance of the best random forest model.
 
 ```{r}
 #Final RF workflow with tuned parameters
@@ -488,6 +488,8 @@ rf_final_fit |> collect_metrics()
 
 Random Forest is the best overall model.
 
-- The best classification tree model had log-loss = ***0.XXX***
-- The best random forest model had log-loss = ***0.XXX***
-- The best overall model has minimized log-loss, thus random forest is the winner.
+- The best classification tree model had log-loss = ***0.567***
+- The best random forest model had log-loss = ***0.547***
+- The best overall model has minimized log-loss, thus random forest is the winner!
+
+The final model is a random forest model with mtry=1. This model will be used for the API.
