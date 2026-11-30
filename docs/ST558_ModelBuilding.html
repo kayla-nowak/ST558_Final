@@ -824,11 +824,12 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <p><strong>Data Partitions</strong></p>
 <p>Set seed and split the data into training and test sets (70:30).<br>
 Then partition the training set into 5 folds for cross-validation.</p>
+<p>Note that the binary outcome (<code>music_effects2</code>) was used as a stratification factor in the initial split. EDA showed that the sample proportions are 74% “Improve” and 26% “Not Improve”, so stratification ensures that both the training and test test have roughly the same proportions of each outcome level. Several of the predictors are highly imbalanced (e.g., 79% of the sample listen to music while working); however, I chose not to use any predictors as stratifiers.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">456</span>)</span>
 <span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Split train (70%) + test (30%) </span></span>
-<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>mxmh_split <span class="ot">&lt;-</span> <span class="fu">initial_split</span>(mxmh, <span class="at">prop =</span> <span class="fl">0.7</span>)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>mxmh_split <span class="ot">&lt;-</span> <span class="fu">initial_split</span>(mxmh, <span class="at">prop =</span> <span class="fl">0.7</span>, <span class="at">strata =</span> music_effects2)</span>
 <span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>mxmh_train <span class="ot">&lt;-</span> <span class="fu">training</span>(mxmh_split)</span>
 <span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>mxmh_test  <span class="ot">&lt;-</span> <span class="fu">testing</span>(mxmh_split)</span>
 <span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a></span>
@@ -839,19 +840,19 @@ Then partition the training set into 5 folds for cross-validation.</p>
 <p>Two families of models are considered: Classification Tree and Random Forest.</p>
 <ul>
 <li>The <code>mxmh_folds</code> dataset and cross-validation methods will be used to identify the best model within each family.</li>
-<li>Then <code>mxmh_train</code> and <code>mxmh_test</code> datasets will be used for a classic train-vs-test assessment for each of the best-in-family models.</li>
-<li>The final model will be the best-overall model (either the best classification tree model or the best random forest model).</li>
+<li>Then <code>mxmh_train</code> and <code>mxmh_test</code> datasets will be used for a classic train-vs-test performance assessment for each of the best-in-family models.</li>
+<li>The final model (best-overall) will choose either the best classification tree model or the best random forest model, based on the performance metric.</li>
 </ul>
-<p>Log-loss will be the primary metric for assessing performance, but accuracy metrics will also be produced. From EDA, the sample proportion of success was 75% (vs.&nbsp;25% failure), so these two metrics should be fairly similar but log-loss remains more reliable.</p>
-<p>Tidymodels (recipe + model spec + workflow) will be used for model building.</p>
+<p>Log-loss will be the primary metric for assessing performance, but accuracy metrics will also be produced. The outcome sample proportions are nearly a 75:25 split, so log-loss is reliable.</p>
+<p>Tidymodels (recipe + model spec + workflow + fit) will be used for model building.</p>
 <section id="classification-tree" class="level3">
 <h3 class="anchored" data-anchor-id="classification-tree">Classification Tree</h3>
 <p><strong><em>About…</em></strong></p>
 <p><strong>Define the Tree Recipe:</strong></p>
-<p>Specifies the dataset to be used, which variables are involved, and how the model should approach/handle each variable.</p>
+<p>Specify the dataset to be used, which variables are involved, and how the model should approach/handle each variable.</p>
 <ul>
 <li><em>recipe()</em>: the effect of music (binary factor) is the response, and all other variables on the dataset (<code>.</code>) are predictors. Note that only the training data is used in the recipe.</li>
-<li><em>update_role()</em>: the four mental health ratings (anxiety, depression, insomnia, and ocd) should not be used as predictors. Instead these variables are reassigned to the custom role “cohort”, which preserves these variables on the dataset.</li>
+<li><em>update_role()</em>: the four mental health ratings (anxiety, depression, insomnia, and ocd) will not be used as predictors. As such, these variables are reassigned to the custom role “cohort”, which preserves the variables on the dataset.</li>
 <li><em>step_dummy()</em>: all categorical predictors require dummy coding. Here, I used a role selector function to automatically select all un-ordered factor variables with ‘predictor’ role.</li>
 <li><em>step_normalize()</em>: specifies that age and daily music listening should be centered and scaled prior to modeling.</li>
 </ul>
@@ -881,10 +882,10 @@ Then partition the training set into 5 folds for cross-validation.</p>
 </div>
 </div>
 <p><strong>Define the Model and Engine:</strong></p>
-<p>Specifies the model type (decision tree), model specs, the engine used to run the model (rpart), and the mode of the model.</p>
+<p>Specify the model type (decision tree) + hyperparameters, the engine used to run the model (rpart), and the mode of the model.</p>
 <ul>
 <li>Tree depth and cost complexity were specified as the tuning parameters.</li>
-<li><code>classification</code> mode indicates that the outcome is binary and the tree model needs to perform a classification task (as opposed to a regression task for a continuous outcome).</li>
+<li>Classification mode indicates that the outcome is binary and the tree model needs to perform a classification task (as opposed to a regression task for a continuous outcome).</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>tree_mod <span class="ot">&lt;-</span> <span class="fu">decision_tree</span>(<span class="at">tree_depth =</span> <span class="fu">tune</span>(),</span>
@@ -893,7 +894,7 @@ Then partition the training set into 5 folds for cross-validation.</p>
 <span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_mode</span>(<span class="st">"classification"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Define the Workflow:</strong></p>
-<p>Outlines the model fitting process as a recipe, followed by the model spec.</p>
+<p>Outline the model fitting process as a recipe, followed by the model spec.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>tree_wfl <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
 <span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_recipe</span>(tree_rec) <span class="sc">|&gt;</span></span>
@@ -923,64 +924,87 @@ Computational engine: rpart </code></pre>
 </div>
 <p><strong>Fit the Workflow:</strong></p>
 <p>Use the workflow in conjunction with the 5-fold CV to tune the parameters.</p>
+<p>The custom tuning grid (<code>tree_grid</code>) specifies that we are interested in comparing 10 levels of cost complexity and 5 levels of tree depth</p>
 <ul>
-<li>uses a custom tuning grid with 5x5 levels (folds x <strong><em>???</em></strong>)</li>
-<li><code>mxmh_folds</code> is the data source for our tuning grid.</li>
-<li>metrics of interest (accuracy and log-loss) are also specified.</li>
+<li>This results in 10 x 5 = 50 combinations of hyperparameters for testing</li>
+<li>I chose stick with 10 levels of cost complexity seen in class, as opposed to the exploratory 5 levels used in the tidymodel tutorials.</li>
 </ul>
+<p>Actual model fitting uses <code>mxmh_folds</code> data for 5-fold cross validation and the custom <code>tree_grid</code> for specifying hyperparameters. This code also specifies the metrics of interest (accuracy and log-loss).</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Define tuning grid:</span></span>
 <span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>tree_grid <span class="ot">&lt;-</span> <span class="fu">grid_regular</span>(<span class="fu">cost_complexity</span>(),</span>
 <span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>                          <span class="fu">tree_depth</span>(),</span>
-<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>                          <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">5</span>))</span>
-<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a><span class="co">#Fit with the tuning grid:</span></span>
-<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>tree_fits<span class="ot">&lt;-</span> tree_wfl <span class="sc">|&gt;</span></span>
-<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(<span class="at">resamples =</span> mxmh_folds,</span>
-<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a>            <span class="at">grid =</span> tree_grid,</span>
-<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a>            <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span>
-<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb45-12"><a href="#cb45-12" aria-hidden="true" tabindex="-1"></a><span class="co">#Confirm result structure:</span></span>
-<span id="cb45-13"><a href="#cb45-13" aria-hidden="true" tabindex="-1"></a>tree_fits</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>                          <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">10</span>,<span class="dv">5</span>))</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>tree_grid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 50 × 2
+   cost_complexity tree_depth
+             &lt;dbl&gt;      &lt;int&gt;
+ 1    0.0000000001          1
+ 2    0.000000001           1
+ 3    0.00000001            1
+ 4    0.0000001             1
+ 5    0.000001              1
+ 6    0.00001               1
+ 7    0.0001                1
+ 8    0.001                 1
+ 9    0.01                  1
+10    0.1                   1
+# ℹ 40 more rows</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Fit with the tuning grid:</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>tree_fits <span class="ot">&lt;-</span> tree_wfl <span class="sc">|&gt;</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(<span class="at">resamples =</span> mxmh_folds,</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">grid =</span> tree_grid,</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a><span class="co">#Confirm result structure:</span></span>
+<span id="cb47-8"><a href="#cb47-8" aria-hidden="true" tabindex="-1"></a>tree_fits</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># Tuning results
 # 5-fold cross-validation 
 # A tibble: 5 × 4
-  splits            id    .metrics          .notes          
-  &lt;list&gt;            &lt;chr&gt; &lt;list&gt;            &lt;list&gt;          
-1 &lt;split [402/101]&gt; Fold1 &lt;tibble [50 × 6]&gt; &lt;tibble [0 × 4]&gt;
-2 &lt;split [402/101]&gt; Fold2 &lt;tibble [50 × 6]&gt; &lt;tibble [0 × 4]&gt;
-3 &lt;split [402/101]&gt; Fold3 &lt;tibble [50 × 6]&gt; &lt;tibble [0 × 4]&gt;
-4 &lt;split [403/100]&gt; Fold4 &lt;tibble [50 × 6]&gt; &lt;tibble [0 × 4]&gt;
-5 &lt;split [403/100]&gt; Fold5 &lt;tibble [50 × 6]&gt; &lt;tibble [0 × 4]&gt;</code></pre>
+  splits            id    .metrics           .notes          
+  &lt;list&gt;            &lt;chr&gt; &lt;list&gt;             &lt;list&gt;          
+1 &lt;split [402/101]&gt; Fold1 &lt;tibble [100 × 6]&gt; &lt;tibble [0 × 4]&gt;
+2 &lt;split [402/101]&gt; Fold2 &lt;tibble [100 × 6]&gt; &lt;tibble [0 × 4]&gt;
+3 &lt;split [402/101]&gt; Fold3 &lt;tibble [100 × 6]&gt; &lt;tibble [0 × 4]&gt;
+4 &lt;split [403/100]&gt; Fold4 &lt;tibble [100 × 6]&gt; &lt;tibble [0 × 4]&gt;
+5 &lt;split [403/100]&gt; Fold5 &lt;tibble [100 × 6]&gt; &lt;tibble [0 × 4]&gt;</code></pre>
 </div>
 </div>
 <p>Identify the “best” tree model and its tuning parameters.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Isolate relevant metric results</span></span>
-<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>tree_fits <span class="sc">|&gt;</span> </span>
-<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">collect_metrics</span>() <span class="sc">|&gt;</span>                <span class="co">#25 fits x 2 metrics</span></span>
-<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(.metric<span class="sc">==</span><span class="st">"mn_log_loss"</span>) <span class="sc">|&gt;</span>   <span class="co">#focus on log-loss</span></span>
-<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mean)                       <span class="co">#sort smallest to largest</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Print relevant metric results</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>tree_fits <span class="sc">|&gt;</span> </span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">collect_metrics</span>() <span class="sc">|&gt;</span>   </span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(.metric<span class="sc">==</span><span class="st">"mn_log_loss"</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mean) <span class="sc">|&gt;</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n=</span><span class="dv">15</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 25 × 8
+<pre><code># A tibble: 50 × 8
    cost_complexity tree_depth .metric     .estimator  mean     n std_err .config
              &lt;dbl&gt;      &lt;int&gt; &lt;chr&gt;       &lt;chr&gt;      &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;  
- 1    0.0000000001          1 mn_log_loss binary     0.589     5  0.0249 pre0_m…
- 2    0.0000000178          1 mn_log_loss binary     0.589     5  0.0249 pre0_m…
- 3    0.00000316            1 mn_log_loss binary     0.589     5  0.0249 pre0_m…
- 4    0.000562              1 mn_log_loss binary     0.589     5  0.0249 pre0_m…
- 5    0.1                   1 mn_log_loss binary     0.589     5  0.0249 pre0_m…
- 6    0.1                   4 mn_log_loss binary     0.589     5  0.0249 pre0_m…
- 7    0.1                   8 mn_log_loss binary     0.589     5  0.0249 pre0_m…
- 8    0.1                  11 mn_log_loss binary     0.589     5  0.0249 pre0_m…
- 9    0.1                  15 mn_log_loss binary     0.589     5  0.0249 pre0_m…
-10    0.0000000001          4 mn_log_loss binary     0.605     5  0.0265 pre0_m…
-# ℹ 15 more rows</code></pre>
+ 1    0.0000000001          1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+ 2    0.000000001           1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+ 3    0.00000001            1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+ 4    0.0000001             1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+ 5    0.000001              1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+ 6    0.00001               1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+ 7    0.0001                1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+ 8    0.001                 1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+ 9    0.01                  1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+10    0.1                   1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+11    0.1                   4 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+12    0.1                   8 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+13    0.1                  11 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+14    0.1                  15 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+15    0.01                  4 mn_log_loss binary     0.572     5 0.00889 pre0_m…
+# ℹ 35 more rows</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Grab tuned parameters from the best fit - these will be used later</span></span>
-<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>tree_best_params <span class="ot">&lt;-</span> <span class="fu">select_best</span>(tree_fits, <span class="at">metric =</span> <span class="st">"mn_log_loss"</span>)</span>
-<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>tree_best_params</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Grab tuned parameters from the best fit - these will be used later</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>tree_best_params <span class="ot">&lt;-</span> <span class="fu">select_best</span>(tree_fits, <span class="at">metric =</span> <span class="st">"mn_log_loss"</span>)</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>tree_best_params</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 3
   cost_complexity tree_depth .config         
@@ -989,11 +1013,10 @@ Computational engine: rpart </code></pre>
 </div>
 </div>
 <p><strong>Discussion</strong></p>
-<p>The best classification tree has tree depth of 1. This means that only one predictor is needed to fully classify data as success (music <em>Improves</em> mental health) vs.&nbsp;failure (music does <em>Not Improve</em> mental health).</p>
-<p>From the <code>tree_fits</code> summary, we can see that alternate fits that considered more predictors had increased complexity costs and/or were worse quality (per the log-loss metric). For example:</p>
+<p>The best classification tree has tree depth of 1. This means that only one branch is needed to fully classify data as success (music <em>Improves</em> mental health) vs.&nbsp;failure (music does <em>Not Improve</em> mental health).</p>
 <ul>
-<li>The 6th best model had the same model quality (log-loss = 0.565) for tree depth = 4, but cost complexity was substantially higher(0.1 vs.&nbsp;0.0000000001 in the best fit)</li>
-<li>The 10th best model had the same cost complexity for tree depth = 4, but the log-loss metric was less optimal (log-loss = 0.581 vs.&nbsp;0.565 in the best fit).</li>
+<li>Several other 1-branch models had the same log-loss but with higher cost complexity (i.e., lines 2-10 in the above table).</li>
+<li>Other multi-branch models achieved the same log-loss but with much higher cost complexity (e.g., lines 11-14 in the above table)</li>
 </ul>
 </section>
 <section id="random-forest" class="level3">
@@ -1003,18 +1026,18 @@ Computational engine: rpart </code></pre>
 <p><strong>Define the Model and Engine:</strong></p>
 <p>This time we use the random forest model with the ‘ranger’ engine. Again, ‘classification’ mode specifies that we have a binary outcome and prediction is a classification task.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>rf_mod <span class="ot">&lt;-</span> <span class="fu">rand_forest</span>(<span class="at">mtry=</span><span class="fu">tune</span>()) <span class="sc">|&gt;</span></span>
-<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(<span class="st">"ranger"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_mode</span>(<span class="st">"classification"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>rf_mod <span class="ot">&lt;-</span> <span class="fu">rand_forest</span>(<span class="at">mtry=</span><span class="fu">tune</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(<span class="st">"ranger"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_mode</span>(<span class="st">"classification"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Define the Workflow:</strong></p>
 <p>Outlines the model fitting process as a recipe, followed by the model spec.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>rf_wfl <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
-<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_recipe</span>(tree_rec) <span class="sc">|&gt;</span> <span class="co">#reusing the tree recipe</span></span>
-<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_model</span>(rf_mod)</span>
-<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>rf_wfl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>rf_wfl <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_recipe</span>(tree_rec) <span class="sc">|&gt;</span> <span class="co">#reusing the tree recipe</span></span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_model</span>(rf_mod)</span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a>rf_wfl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>══ Workflow ════════════════════════════════════════════════════════════════════
 Preprocessor: Recipe
@@ -1038,19 +1061,20 @@ Computational engine: ranger </code></pre>
 <p><strong>Fit the Workflow:</strong></p>
 <p>Use the random forest workflow in conjunction with the 5-fold CV to tune the parameters.</p>
 <ul>
-<li><code>mxmh_folds</code> is the data source for our tuning grid.</li>
+<li><code>mxmh_folds</code> is the data source for our tuning grid,</li>
+<li>grid is set to 6 (for the 6 available predictors), and</li>
 <li>metrics of interest (accuracy and log-loss) are also specified.</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>rf_fits<span class="ot">&lt;-</span> rf_wfl <span class="sc">|&gt;</span></span>
-<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(<span class="at">resamples =</span> mxmh_folds,</span>
-<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">grid =</span> <span class="dv">7</span>,</span>
-<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>rf_fits<span class="ot">&lt;-</span> rf_wfl <span class="sc">|&gt;</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(<span class="at">resamples =</span> mxmh_folds,</span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">grid =</span> <span class="dv">6</span>,</span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>i Creating pre-processing data to finalize 1 unknown parameter: "mtry"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Confirm result structure:</span></span>
-<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>rf_fits</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Confirm result structure:</span></span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a>rf_fits</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># Tuning results
 # 5-fold cross-validation 
@@ -1066,25 +1090,25 @@ Computational engine: ranger </code></pre>
 </div>
 <p>Identify the “best” random forest model and its tuning parameters.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Isolate relevant metric results</span></span>
-<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a>rf_fits <span class="sc">|&gt;</span> </span>
-<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">collect_metrics</span>() <span class="sc">|&gt;</span></span>
-<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(.metric<span class="sc">==</span><span class="st">"mn_log_loss"</span>) <span class="sc">|&gt;</span> </span>
-<span id="cb58-5"><a href="#cb58-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Isolate relevant metric results</span></span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>rf_fits <span class="sc">|&gt;</span> </span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">collect_metrics</span>() <span class="sc">|&gt;</span></span>
+<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(.metric<span class="sc">==</span><span class="st">"mn_log_loss"</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 6 × 7
    mtry .metric     .estimator  mean     n std_err .config        
   &lt;int&gt; &lt;chr&gt;       &lt;chr&gt;      &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;          
-1     1 mn_log_loss binary     0.579     5  0.0180 pre0_mod1_post0
-2     2 mn_log_loss binary     0.590     5  0.0106 pre0_mod2_post0
-3     3 mn_log_loss binary     0.606     5  0.0147 pre0_mod3_post0
-4     4 mn_log_loss binary     0.613     5  0.0153 pre0_mod4_post0
-5     5 mn_log_loss binary     0.617     5  0.0166 pre0_mod5_post0
-6     6 mn_log_loss binary     0.619     5  0.0180 pre0_mod6_post0</code></pre>
+1     1 mn_log_loss binary     0.554     5 0.00933 pre0_mod1_post0
+2     2 mn_log_loss binary     0.581     5 0.0178  pre0_mod2_post0
+3     3 mn_log_loss binary     0.604     5 0.0240  pre0_mod3_post0
+4     4 mn_log_loss binary     0.615     5 0.0250  pre0_mod4_post0
+5     5 mn_log_loss binary     0.624     5 0.0253  pre0_mod5_post0
+6     6 mn_log_loss binary     0.624     5 0.0257  pre0_mod6_post0</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Grab tuned parameters from the best fit - these will be used later</span></span>
-<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>rf_best_params <span class="ot">&lt;-</span> <span class="fu">select_best</span>(rf_fits, <span class="at">metric =</span> <span class="st">"mn_log_loss"</span>)</span>
-<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>rf_best_params</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Grab tuned parameters from the best fit - these will be used later</span></span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>rf_best_params <span class="ot">&lt;-</span> <span class="fu">select_best</span>(rf_fits, <span class="at">metric =</span> <span class="st">"mn_log_loss"</span>)</span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>rf_best_params</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 2
    mtry .config        
@@ -1104,52 +1128,52 @@ Computational engine: ranger </code></pre>
 <li>Specify the usual metrics of interest. Again, log-loss is the primary focus.</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Final Tree workflow with tuned parameters</span></span>
-<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>tree_final_wfl <span class="ot">&lt;-</span> tree_wfl <span class="sc">|&gt;</span></span>
-<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">finalize_workflow</span>(tree_best_params)</span>
-<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Final Tree fit with Training/Test data</span></span>
-<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a>tree_final_fit <span class="ot">&lt;-</span> tree_final_wfl <span class="sc">|&gt;</span></span>
-<span id="cb62-7"><a href="#cb62-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">last_fit</span>(mxmh_split,</span>
-<span id="cb62-8"><a href="#cb62-8" aria-hidden="true" tabindex="-1"></a>           <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span>
-<span id="cb62-9"><a href="#cb62-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb62-10"><a href="#cb62-10" aria-hidden="true" tabindex="-1"></a><span class="co">#Assess performance</span></span>
-<span id="cb62-11"><a href="#cb62-11" aria-hidden="true" tabindex="-1"></a>tree_final_fit <span class="sc">|&gt;</span> <span class="fu">collect_metrics</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Final Tree workflow with tuned parameters</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>tree_final_wfl <span class="ot">&lt;-</span> tree_wfl <span class="sc">|&gt;</span></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">finalize_workflow</span>(tree_best_params)</span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Final Tree fit with Training/Test data</span></span>
+<span id="cb64-6"><a href="#cb64-6" aria-hidden="true" tabindex="-1"></a>tree_final_fit <span class="ot">&lt;-</span> tree_final_wfl <span class="sc">|&gt;</span></span>
+<span id="cb64-7"><a href="#cb64-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">last_fit</span>(mxmh_split,</span>
+<span id="cb64-8"><a href="#cb64-8" aria-hidden="true" tabindex="-1"></a>           <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span>
+<span id="cb64-9"><a href="#cb64-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-10"><a href="#cb64-10" aria-hidden="true" tabindex="-1"></a><span class="co">#Assess performance</span></span>
+<span id="cb64-11"><a href="#cb64-11" aria-hidden="true" tabindex="-1"></a>tree_final_fit <span class="sc">|&gt;</span> <span class="fu">collect_metrics</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 2 × 4
   .metric     .estimator .estimate .config        
   &lt;chr&gt;       &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;          
-1 accuracy    binary         0.787 pre0_mod0_post0
-2 mn_log_loss binary         0.527 pre0_mod0_post0</code></pre>
+1 accuracy    binary         0.745 pre0_mod0_post0
+2 mn_log_loss binary         0.567 pre0_mod0_post0</code></pre>
 </div>
 </div>
 <p><strong>Best-in-Family: Random Forest</strong></p>
 <p>Same process as above, but for the best rf tuning parameters. The same training and test set split (<code>mxmh_split</code>) is used to assess performance of the best random forest model.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Final RF workflow with tuned parameters</span></span>
-<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>rf_final_wfl <span class="ot">&lt;-</span> rf_wfl <span class="sc">|&gt;</span></span>
-<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">finalize_workflow</span>(rf_best_params)</span>
-<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Final RF fit with Training/Test data</span></span>
-<span id="cb64-6"><a href="#cb64-6" aria-hidden="true" tabindex="-1"></a>rf_final_fit <span class="ot">&lt;-</span> rf_final_wfl <span class="sc">|&gt;</span></span>
-<span id="cb64-7"><a href="#cb64-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">last_fit</span>(mxmh_split,</span>
-<span id="cb64-8"><a href="#cb64-8" aria-hidden="true" tabindex="-1"></a>           <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span>
-<span id="cb64-9"><a href="#cb64-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb64-10"><a href="#cb64-10" aria-hidden="true" tabindex="-1"></a><span class="co">#Assess best RF performance</span></span>
-<span id="cb64-11"><a href="#cb64-11" aria-hidden="true" tabindex="-1"></a>rf_final_fit <span class="sc">|&gt;</span> <span class="fu">collect_metrics</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Final RF workflow with tuned parameters</span></span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>rf_final_wfl <span class="ot">&lt;-</span> rf_wfl <span class="sc">|&gt;</span></span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">finalize_workflow</span>(rf_best_params)</span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb66-5"><a href="#cb66-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Final RF fit with Training/Test data</span></span>
+<span id="cb66-6"><a href="#cb66-6" aria-hidden="true" tabindex="-1"></a>rf_final_fit <span class="ot">&lt;-</span> rf_final_wfl <span class="sc">|&gt;</span></span>
+<span id="cb66-7"><a href="#cb66-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">last_fit</span>(mxmh_split,</span>
+<span id="cb66-8"><a href="#cb66-8" aria-hidden="true" tabindex="-1"></a>           <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span>
+<span id="cb66-9"><a href="#cb66-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb66-10"><a href="#cb66-10" aria-hidden="true" tabindex="-1"></a><span class="co">#Assess best RF performance</span></span>
+<span id="cb66-11"><a href="#cb66-11" aria-hidden="true" tabindex="-1"></a>rf_final_fit <span class="sc">|&gt;</span> <span class="fu">collect_metrics</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 2 × 4
   .metric     .estimator .estimate .config        
   &lt;chr&gt;       &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;          
-1 accuracy    binary         0.787 pre0_mod0_post0
-2 mn_log_loss binary         0.499 pre0_mod0_post0</code></pre>
+1 accuracy    binary         0.745 pre0_mod0_post0
+2 mn_log_loss binary         0.547 pre0_mod0_post0</code></pre>
 </div>
 </div>
 <p><strong>Best-Overall</strong></p>
 <p>Random Forest is the best overall model.</p>
 <ul>
-<li>The best classification tree model had log-loss = 0.527</li>
-<li>The best random forest model had log-loss = 0.498</li>
+<li>The best classification tree model had log-loss = <strong><em>0.XXX</em></strong></li>
+<li>The best random forest model had log-loss = <strong><em>0.XXX</em></strong></li>
 <li>The best overall model has minimized log-loss, thus random forest is the winner.</li>
 </ul>
 
