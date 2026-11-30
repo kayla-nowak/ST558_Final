@@ -219,6 +219,14 @@ mxmh <- mxmh |>
   filter(hours_per_day < 24)
 ```
 
+*Export the processed data:*
+
+Save a copy of the processed data to the repository so that the API can simply load ready-to-use data.
+
+```{r}
+save(mxmh, file="data/mxmh.RData")
+```
+
 ### Pre-Modeling Checks
 
 Does daily listening appear to be associated? - Maybe, but probably not
@@ -442,8 +450,6 @@ rf_best_params
 
 The best random forest model has `mtry` = 1. This means that of the 6 available predictors, only 1 needs to be considered at any given split.
 
-
-
 ### Final Model
 
 Now that the best parameters have been identified for each family, the "best-in-family" models can be fit and assessed.
@@ -486,10 +492,19 @@ rf_final_fit |> collect_metrics()
 
 **Best-Overall**
 
-Random Forest is the best overall model.
+Random Forest (mtry=1) is the best overall model.
 
 - The best classification tree model had log-loss = ***0.567***
 - The best random forest model had log-loss = ***0.547***
 - The best overall model has minimized log-loss, thus random forest is the winner!
 
-The final model is a random forest model with mtry=1. This model will be used for the API.
+Fit the best model on the full data (`mxmh`):
+
+```{r}
+full_fit <- rf_final_wfl |>
+  fit(mxmh)
+
+full_fit
+```
+
+^This is the model that will be used in the API.
