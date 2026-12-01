@@ -9,7 +9,9 @@ library(tidymodels)
 library(tree)
 
 #Load Pre-formatted Data 
-load("../data/mxmh.RData")
+#load("data/mxmh.RData") 
+load("mxmh.RData")
+
 
 #Best-Overall Model
 rf_rec <-
