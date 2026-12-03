@@ -156,7 +156,7 @@ prop.table(table(mxmh$musician, mxmh$music_effects2), margin=2) |> round(2)
 - `foreign_languages` is about 50:50 and may not be a meaningful predictor.
 - Everything else looks reasonably distributed.
 
-What about `fav_genre`?
+**What about `fav_genre`?**
 
 ```{r}
 #Frequency for Genre
@@ -174,6 +174,7 @@ summary(mxmh |> select(where(is.numeric)) )
 
 - `age` spans a wide range, but appears to have a reasonable distribution. Check age x outcome.
 - `hours_per_day` appears to be heavily skewed with extremely high outliers. Investigate further.
+- `bpm` I already plan to ignore.
 - mental health variables (range: 0-10) could be treated as continuous or ordinal. However, my bigger concern is that these variables could be confounders for the outcome of interest. Exclude from model, but preserve on data to support any post-hoc investigation of mental health cohorts.
 
 **Investigate age x outcome:**
@@ -183,7 +184,7 @@ ggplot(mxmh |> filter(!is.na(age)), aes(x=age, group=music_effects2, fill=music_
   geom_density(alpha=0.3) + theme_minimal()
 ```
 
-Age distributions are reasonably similar distribution across outcome levels (no sign of complete separation). May not be an important predictor.
+Age distributions are reasonably similar across outcome levels. Likely not an important predictor.
 
 **Investigate hours of music per day:**
 
@@ -215,7 +216,7 @@ Slight differences in distribution. Might be associated with outcome, but probab
 
 Isolate the records and data of interest based on EDA findings.
 
-- select outcome, predictors, and mental health (as "cohort") variables
+- select outcome and predictors variable, and carry through the mental health variables
 - preserve records that are not missing any outcomes or predictors
 - exclude the 3 individuals reporting 24 hours of listing time per day
 
@@ -233,10 +234,10 @@ mxmh <- mxmh |>
 colSums(is.na(mxmh))
 ```
 
-Save a copy of the processed data to the repository so that the API can simply load the ready-to-use data.
+Save a copy of the processed data to the repository. The API program can then simply load the ready-to-use data.
 
 ```{r}
-save(mxmh, file="data/mxmh.RData")
+save(mxmh, file="api/mxmh.RData")
 ```
 
 ## Model Building
@@ -256,9 +257,9 @@ Prediction models aim to classify the binary outcome of perceived impact of musi
 Set seed and split the data into training and test sets (70:30).\
 Then partition the training set into 5 folds for cross-validation.
 
-Note that the binary outcome (`music_effects2`) was used as a stratification factor in the initial split. 
+Note that the binary outcome (`music_effects2`) was used as a stratification factor in the initial split.
 
-- EDA showed that the sample proportions are 74% "Improve" and 26% "Not Improve", so stratification ensures that both the training and test test have roughly the same proportions of each outcome level. 
+- EDA showed that the sample proportions are 74% "Improve" and 26% "Not Improve", so stratification ensures that both the training and test test have roughly the same proportions of each outcome level.
 - Several of the predictors are highly imbalanced (e.g., 79% of the sample listen to music while working); however, I chose to prioritize the outcome for strata.
 
 ```{r}
@@ -287,7 +288,9 @@ Tidymodels (recipe + model spec + workflow + fit) will be used for model buildin
 
 ### Classification Tree
 
-***About...***
+Classification trees are a non-linear method for prediction modeling (as opposed to a linear/log-linear method like GLM). They are decisions trees (hence the name), where each each decision point is called a "node" and the different paths that a decision can take are called "branches". Variable selections and interactions are built-in to the model fitting algorithm
+
+After a tree model is developed, that model can be used with new data to predict the outcome for a new data record. The new data moves through the established branches/rules of the decision tree, and the final classification reflects the most prevalent outcome level when a branch reaches its end (aka "leaf"). For example, if the tree routes data to a leaf with 80% Outcome = A and 20% Outcome = B, the predicted outcome is "A".
 
 **Define the Tree Recipe:**
 
@@ -384,21 +387,21 @@ tree_best_params
 
 **Discussion**
 
-The best classification tree has tree depth of 4. 
+The best classification tree has tree depth of 4.
 
 Several other 4-node fits had the same log-loss but with higher cost complexity and no notable changes in accuracy.
 
-
 ### Random Forest
 
-***About...***
+Appropriately named, a random forest model is a collection of many, many tree models. The various trees are fit using bootstrap resampling of the same dataset, and then final prediction is averaged across all the trees (aka bagging).
 
+Random forest is a special type of bagging that randomly selects which variable(s) are used at each split. This extra random component should reduce correlation between trees.
 
 **Define the Model and Engine:**
 
 Reusing the tree recipe...
 
-This time we use the random forest model with the ranger engine; `mtry` is the tuning parameter. Again, 'classification' mode specifies that we have a binary outcome and prediction is a classification task.
+This time we use the random forest model with the ranger engine. Here, `mtry` is the tuning parameter, which defines the number of predictors to randomly select for modeling. Again, 'classification' mode specifies that we have a binary outcome and prediction is a classification task.
 
 ```{r}
 rf_mod <- rand_forest(mtry=tune()) |>
@@ -501,7 +504,7 @@ Classification tree (with depth 4 and 0.0000000001 cost complexity) is the best 
 - The best classification tree model had log-loss = ***0.541***
 - The best random forest model had log-loss = ***0.549***
 - The best overall model has minimized log-loss, thus classification tree is the winner!
-- The accuracy metric supports this decision (slighly higher accuracy in the tree model). 
+- The accuracy metric supports this decision (slighly higher accuracy in the tree model).
 
 Fit the best model on the full data (`mxmh`). This is the model that will be used in the API:
 
@@ -511,4 +514,3 @@ full_fit <- tree_final_wfl |>
 
 full_fit
 ```
-
