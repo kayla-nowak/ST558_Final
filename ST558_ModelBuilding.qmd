@@ -42,7 +42,6 @@ First glance at raw data:
 
 ```{r}
 str(mxmh_raw)
-psych::describe(mxmh_raw) |> select(n, min, max, mean) 
 ```
 
 Basic data cleaning:
@@ -122,19 +121,6 @@ mxmh |> is.na() |> colSums()
 - `bpm` has a high degree of missingness (n=107) and is not of interest for modeling. This variable can be ignored/dropped.
 - `age`, `while_working`, and `musician` are planned model predictors and missing records will need to be excluded.
 
-*Update the working dataset:*
-
-- exclude records missing key variables
-- drop `bpm` since this will not be used
-
-```{r}
-mxmh <- mxmh |> 
-  filter(!is.na(age)) |>
-  filter(!is.na(while_working)) |>
-  filter(!is.na(musician)) |>
-  select(-bpm)
-```
-
 ### Categorical Variables
 
 ```{r}
@@ -154,23 +140,31 @@ lapply(factors, function(x) {
 })  #implicit print of the list
 ```
 
-- `primary_streaming_service` and `fav_genre` are not a compelling candidate predictors and can be ignored/dropped
-- `frequency_<genre>` variables are also not compelling predictor candidates (plus these would add 16 x 3 dummy coded variables to the model)
-- This leaves `while_working`, `exploratory`, `foreign_languages`, and `musician` as categorical predictors. The 3 records missing a response for `foreign_languages` need to be removed.
+- `primary_streaming_service` is not a compelling candidate predictors and can be ignored/dropped
+- `frequency_<genre>` variables could be interesting, but I would need to include all 16, which is a bit much.
+- This leaves `fav_genre`, `while_working`, `exploratory`, `foreign_languages`, and `musician` as categorical predictors.
 
-*Update the working dataset:*
-
-- exclude records missing the foreign_languages predictor
-- drop variables that are no longer of interest for modeling
+**Explore binary predictors x outcome:**
 
 ```{r}
-mxmh <- mxmh |>
-  filter(!is.na(foreign_languages)) |>
-  select(-c(primary_streaming_service, fav_genre, starts_with("freq"))) 
-
-#Check remaining contents of dataset
-names(mxmh)
+prop.table(table(mxmh$while_working, mxmh$music_effects2), margin=2) |> round(2) 
+prop.table(table(mxmh$exploratory, mxmh$music_effects2), margin=2) |> round(2) 
+prop.table(table(mxmh$foreign_languages, mxmh$music_effects2), margin=2) |> round(2) 
+prop.table(table(mxmh$musician, mxmh$music_effects2), margin=2) |> round(2) 
 ```
+
+- `foreign_languages` is about 50:50 and may not be a meaningful predictor.
+- Everything else looks reasonably distributed.
+
+What about `fav_genre`?
+
+```{r}
+#Frequency for Genre
+table(mxmh$fav_genre, mxmh$music_effects2)
+```
+
+- Tree-based models should do ok with the sparsity.
+- There are some genre-specific divisions in the outcome, so this may be a good predictor.
 
 ### Continuous Variables
 
@@ -180,16 +174,16 @@ summary(mxmh |> select(where(is.numeric)) )
 
 - `age` spans a wide range, but appears to have a reasonable distribution. Check age x outcome.
 - `hours_per_day` appears to be heavily skewed with extremely high outliers. Investigate further.
-- mental health variables (range: 0-10) could be treated as continuous or categorical. However, my bigger concern is that these variables could be confounders for the outcome of interest. Exclude from model, but preserve for any post-hoc investigation of mental health cohorts.
+- mental health variables (range: 0-10) could be treated as continuous or ordinal. However, my bigger concern is that these variables could be confounders for the outcome of interest. Exclude from model, but preserve on data to support any post-hoc investigation of mental health cohorts.
 
 **Investigate age x outcome:**
 
 ```{r}
-ggplot(mxmh, aes(x=age, group=music_effects2, fill=music_effects2)) +
+ggplot(mxmh |> filter(!is.na(age)), aes(x=age, group=music_effects2, fill=music_effects2)) +
   geom_density(alpha=0.3) + theme_minimal()
 ```
 
-Age distributions are reasonably similar distribution across outcome levels (no sign of complete separation).
+Age distributions are reasonably similar distribution across outcome levels (no sign of complete separation). May not be an important predictor.
 
 **Investigate hours of music per day:**
 
@@ -202,47 +196,47 @@ ggplot(mxmh, aes(x=hours_per_day)) +
 xtabs(~hours_per_day, data=mxmh)
 ```
 
-This was a tough call...\
-
-Since this project is focused on prediction, I chose to exclude the 3 extreme outlier records who reported 24 hours of daily music listing.
+Since this project is focused on prediction, I will exclude the 3 extreme outlier records who reported 24 hours of daily music listing.
 
 - In my opinion, 24 hours of daily music is impossible (people need to sleep).
 - I could see some people arguing that music played while sleeping counts as "passive" listening, but this is a stretch and not representative of a general population.
-- The next highest report is 20 hours. This is still an outlier, but it is both possible and plausible (4 hours of sleep + 20 hours awake with music playing) .: these remain in the data for modeling.
+- The next highest report is 20 hours. This is still an outlier, but it is both possible and plausible (4 hours of sleep + 20 hours awake with music playing all day) .: these remain in the data for modeling.
 
-*Update working data:*
-
-- drop the 3 records reporting 24hr/day listing time
-
-```{r}
-mxmh <- mxmh |>
-  filter(hours_per_day < 24)
-```
-
-*Export the processed data:*
-
-Save a copy of the processed data to the repository so that the API can simply load ready-to-use data.
-
-```{r}
-save(mxmh, file="data/mxmh.RData")
-```
-
-### Pre-Modeling Checks
-
-Does daily listening appear to be associated? - Maybe, but probably not
+**Investigate hours x outcome:**
 
 ```{r}
 ggplot(mxmh, aes(x=music_effects2, y=hours_per_day, fill=music_effects2)) +
   geom_boxplot() + scale_fill_hue() + theme_minimal()
 ```
 
-Do any of the categorical variables need to be strata for train/test? - Nope, all reasonably distributed
+Slight differences in distribution. Might be associated with outcome, but probably not.
+
+### Analysis Dataset
+
+Isolate the records and data of interest based on EDA findings.
+
+- select outcome, predictors, and mental health (as "cohort") variables
+- preserve records that are not missing any outcomes or predictors
+- exclude the 3 individuals reporting 24 hours of listing time per day
 
 ```{r}
-prop.table(table(mxmh$while_working, mxmh$music_effects2), margin=2) |> round(2) 
-prop.table(table(mxmh$exploratory, mxmh$music_effects2), margin=2) |> round(2) 
-prop.table(table(mxmh$foreign_languages, mxmh$music_effects2), margin=2) |> round(2) 
-prop.table(table(mxmh$musician, mxmh$music_effects2), margin=2) |> round(2) 
+mxmh <- mxmh |> 
+  select(music_effects2, age, hours_per_day, while_working, fav_genre,
+         foreign_languages, exploratory, musician,
+         anxiety, depression, insomnia, ocd)  |>
+  filter(!is.na(age)) |>                # -1 record
+  filter(!is.na(while_working)) |>      # -2 records
+  filter(!is.na(foreign_languages)) |>  # -3 records
+  filter(hours_per_day < 24)            # -3 records
+
+#Check missingness
+colSums(is.na(mxmh))
+```
+
+Save a copy of the processed data to the repository so that the API can simply load the ready-to-use data.
+
+```{r}
+save(mxmh, file="data/mxmh.RData")
 ```
 
 ## Model Building
@@ -252,16 +246,20 @@ Prediction models aim to classify the binary outcome of perceived impact of musi
 1.  age (continuous; years)
 2.  number of hours the respondent listens to music per day (continuous; hours)
 3.  listens to music while working or studying (categorical; Yes/No)
-4.  actively explores new artists/genres (categorical; Yes/No)
-5.  regularly listens to music with lyrics in a different language (categorical; Yes/No)
-6.  is a musician (categorical; Yes/No)
+4.  favorite genre (categorical; 16 levels)
+5.  actively explores new artists/genres (categorical; Yes/No)
+6.  regularly listens to music with lyrics in a different language (categorical; Yes/No)
+7.  is a musician (categorical; Yes/No)
 
 **Data Partitions**
 
 Set seed and split the data into training and test sets (70:30).\
 Then partition the training set into 5 folds for cross-validation.
 
-Note that the binary outcome (`music_effects2`) was used as a stratification factor in the initial split. EDA showed that the sample proportions are 74% "Improve" and 26% "Not Improve", so stratification ensures that both the training and test test have roughly the same proportions of each outcome level. Several of the predictors are highly imbalanced (e.g., 79% of the sample listen to music while working); however, I chose not to use any predictors as stratifiers.
+Note that the binary outcome (`music_effects2`) was used as a stratification factor in the initial split. 
+
+- EDA showed that the sample proportions are 74% "Improve" and 26% "Not Improve", so stratification ensures that both the training and test test have roughly the same proportions of each outcome level. 
+- Several of the predictors are highly imbalanced (e.g., 79% of the sample listen to music while working); however, I chose to prioritize the outcome for strata.
 
 ```{r}
 set.seed(456)
@@ -287,7 +285,7 @@ Log-loss will be the primary metric for assessing performance, but accuracy metr
 
 Tidymodels (recipe + model spec + workflow + fit) will be used for model building.
 
-### Tuning: Classification Tree
+### Classification Tree
 
 ***About...***
 
@@ -374,6 +372,11 @@ tree_fits |>
   arrange(mean) |>
   print(n=15)
 
+#Review accuracy of tree depth=4 models
+tree_fits |>
+  collect_metrics() |>
+  filter(tree_depth == 4)
+
 #Grab tuned parameters from the best fit - these will be used later
 tree_best_params <- select_best(tree_fits, metric = "mn_log_loss")
 tree_best_params
@@ -381,18 +384,19 @@ tree_best_params
 
 **Discussion**
 
-The best classification tree has tree depth of 1. This means that only one branch is needed to fully classify data as success (music *Improves* mental health) vs. failure (music does *Not Improve* mental health).
+The best classification tree has tree depth of 4. 
 
-- Several other 1-branch models had the same log-loss but with higher cost complexity (i.e., lines 2-10 in the above table).
-- Other multi-branch models achieved the same log-loss but with much higher cost complexity (e.g., lines 11-14 in the above table)
+Several other 4-node fits had the same log-loss but with higher cost complexity and no notable changes in accuracy.
 
-### Tuning: Random Forest
+
+### Random Forest
 
 ***About...***
 
-Note: The Random Forest tidymodel can reuse the same recipe as the classification tree. All the components and steps are exactly the same.
 
 **Define the Model and Engine:**
+
+Reusing the tree recipe...
 
 This time we use the random forest model with the ranger engine; `mtry` is the tuning parameter. Again, 'classification' mode specifies that we have a binary outcome and prediction is a classification task.
 
@@ -419,13 +423,13 @@ rf_wfl
 Use the random forest workflow in conjunction with the 5-fold CV to tune the parameters.
 
 - `mxmh_folds` is the data source for our tuning grid,
-- grid is set to 6 (for the 6 available predictors), and
+- grid is set to 7 (for the 7 available predictors), and
 - metrics of interest (accuracy and log-loss) are also specified.
 
 ```{r}
 rf_fits<- rf_wfl |>
   tune_grid(resamples = mxmh_folds,
-            grid = 6,
+            grid = 7,
             metrics = metric_set(accuracy, mn_log_loss))
 
 #Confirm result structure:
@@ -448,7 +452,7 @@ rf_best_params
 
 **Discussion**
 
-The best random forest model has `mtry` = 1. This means that of the 6 available predictors, only 1 needs to be considered at any given split.
+The best random forest model has `mtry` = 1. This means that of the 7 available predictors, only 1 random selection needs to be considered at any given split.
 
 ### Final Model
 
@@ -492,19 +496,19 @@ rf_final_fit |> collect_metrics()
 
 **Best-Overall**
 
-Random Forest (mtry=1) is the best overall model.
+Classification tree (with depth 4 and 0.0000000001 cost complexity) is the best overall model.
 
-- The best classification tree model had log-loss = ***0.567***
-- The best random forest model had log-loss = ***0.547***
-- The best overall model has minimized log-loss, thus random forest is the winner!
+- The best classification tree model had log-loss = ***0.541***
+- The best random forest model had log-loss = ***0.549***
+- The best overall model has minimized log-loss, thus classification tree is the winner!
+- The accuracy metric supports this decision (slighly higher accuracy in the tree model). 
 
-Fit the best model on the full data (`mxmh`):
+Fit the best model on the full data (`mxmh`). This is the model that will be used in the API:
 
 ```{r}
-full_fit <- rf_final_wfl |>
+full_fit <- tree_final_wfl |>
   fit(mxmh)
 
 full_fit
 ```
 
-^This is the model that will be used in the API.

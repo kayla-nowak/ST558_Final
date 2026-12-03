@@ -213,43 +213,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  $ music_effects             : chr [1:736] NA NA "No effect" "Improve" ...
  $ permissions               : chr [1:736] "I understand." "I understand." "I understand." "I understand." ...</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>psych<span class="sc">::</span><span class="fu">describe</span>(mxmh_raw) <span class="sc">|&gt;</span> <span class="fu">select</span>(n, min, max, mean) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>                              n min      max       mean
-timestamp*                  736   1 7.35e+02     367.69
-age                         735  10 8.90e+01      25.21
-primary_streaming_service*  735   1 6.00e+00       4.41
-hours_per_day               736   0 2.40e+01       3.57
-while_working*              733   1 2.00e+00       1.79
-instrumentalist*            732   1 2.00e+00       1.32
-composer*                   735   1 2.00e+00       1.17
-fav_genre*                  736   1 1.60e+01      10.42
-exploratory*                736   1 2.00e+00       1.71
-foreign_languages*          732   1 2.00e+00       1.55
-bpm                         629   0 1.00e+09 1589948.34
-frequency_classical*        736   1 4.00e+00       2.34
-frequency_country*          736   1 4.00e+00       1.82
-frequency_edm*              736   1 4.00e+00       2.02
-frequency_folk*             736   1 4.00e+00       2.01
-frequency_gospel*           736   1 4.00e+00       1.38
-frequency_hip_hop*          736   1 4.00e+00       2.38
-frequency_jazz*             736   1 4.00e+00       2.03
-frequency_k_pop*            736   1 4.00e+00       1.74
-frequency_latin*            736   1 4.00e+00       1.61
-frequency_lofi*             736   1 4.00e+00       2.07
-frequency_metal*            736   1 4.00e+00       2.22
-frequency_pop*              736   1 4.00e+00       3.03
-frequency_r_b*              736   1 4.00e+00       2.26
-frequency_rap*              736   1 4.00e+00       2.34
-frequency_rock*             736   1 4.00e+00       3.07
-frequency_video_game_music* 736   1 4.00e+00       2.25
-anxiety                     736   0 1.00e+01       5.84
-depression                  736   0 1.00e+01       4.80
-insomnia                    736   0 1.00e+01       3.74
-ocd                         736   0 1.00e+01       2.64
-music_effects*              728   1 3.00e+00       1.28
-permissions*                736   1 1.00e+00       1.00</code></pre>
-</div>
 </div>
 <p>Basic data cleaning:</p>
 <ul>
@@ -266,42 +229,42 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <li>remove <code>timestamp</code> variable (timestamp record ID is not relevant)</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh_raw <span class="sc">|&gt;</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(music_effects)) <span class="sc">|&gt;</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Nominal factors:</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">primary_streaming_service =</span> <span class="fu">as.factor</span>(primary_streaming_service),</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">fav_genre =</span><span class="fu">as.factor</span>(fav_genre),</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Yes/No categorical:</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(<span class="fu">c</span>(<span class="st">"while_working"</span>, <span class="st">"instrumentalist"</span>, <span class="st">"composer"</span>, <span class="st">"exploratory"</span>, <span class="st">"foreign_languages"</span>),</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>           <span class="cf">function</span>(x) <span class="fu">factor</span>(x, <span class="at">levels=</span><span class="fu">c</span>(<span class="st">"Yes"</span>, <span class="st">"No"</span>))),</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Freq categorical:</span></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(<span class="fu">starts_with</span>(<span class="st">"frequency_"</span>),</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>           <span class="cf">function</span>(x) <span class="fu">factor</span>(x, <span class="at">levels=</span><span class="fu">c</span>(<span class="st">"Never"</span>, <span class="st">"Rarely"</span>, <span class="st">"Sometimes"</span>, <span class="st">"Very frequently"</span>), <span class="at">ordered=</span><span class="cn">TRUE</span>)),</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Effect categorical:</span></span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">music_effects =</span> <span class="fu">factor</span>(music_effects, <span class="at">levels=</span><span class="fu">c</span>(<span class="st">"Worsen"</span>, <span class="st">"No effect"</span>, <span class="st">"Improve"</span>)),</span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Derive binary effect:</span></span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">music_effects2 =</span> <span class="fu">case_when</span>(music_effects <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Worsen"</span>, <span class="st">"No effect"</span>) <span class="sc">~</span> <span class="dv">0</span>,</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>                               music_effects<span class="sc">==</span><span class="st">"Improve"</span> <span class="sc">~</span> <span class="dv">1</span>),</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">music_effects2 =</span> <span class="fu">factor</span>(music_effects2, </span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>                            <span class="at">levels=</span><span class="fu">c</span>(<span class="dv">0</span>,<span class="dv">1</span>), <span class="at">labels=</span><span class="fu">c</span>(<span class="st">"Not Improve"</span>, <span class="st">"Improve"</span>)),</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Derive musician status:</span></span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">musician =</span> <span class="fu">case_when</span>(</span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>      instrumentalist <span class="sc">==</span> <span class="st">"Yes"</span> <span class="sc">|</span> composer<span class="sc">==</span> <span class="st">"Yes"</span> <span class="sc">~</span> <span class="st">"Yes"</span>,</span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(instrumentalist)  <span class="sc">&amp;</span> <span class="fu">is.na</span>(composer) <span class="sc">~</span> <span class="cn">NA</span>,</span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="st">"No"</span>),</span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">musician =</span> <span class="fu">as.factor</span>(musician)</span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span> </span>
-<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>permissions, <span class="sc">-</span>timestamp)</span>
-<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="co">#Check effects derivation:</span></span>
-<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(mxmh<span class="sc">$</span>music_effects, mxmh<span class="sc">$</span>music_effects2, <span class="at">useNA =</span> <span class="st">"ifany"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh_raw <span class="sc">|&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(music_effects)) <span class="sc">|&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Nominal factors:</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">primary_streaming_service =</span> <span class="fu">as.factor</span>(primary_streaming_service),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">fav_genre =</span><span class="fu">as.factor</span>(fav_genre),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Yes/No categorical:</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(<span class="fu">c</span>(<span class="st">"while_working"</span>, <span class="st">"instrumentalist"</span>, <span class="st">"composer"</span>, <span class="st">"exploratory"</span>, <span class="st">"foreign_languages"</span>),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>           <span class="cf">function</span>(x) <span class="fu">factor</span>(x, <span class="at">levels=</span><span class="fu">c</span>(<span class="st">"Yes"</span>, <span class="st">"No"</span>))),</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Freq categorical:</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(<span class="fu">starts_with</span>(<span class="st">"frequency_"</span>),</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>           <span class="cf">function</span>(x) <span class="fu">factor</span>(x, <span class="at">levels=</span><span class="fu">c</span>(<span class="st">"Never"</span>, <span class="st">"Rarely"</span>, <span class="st">"Sometimes"</span>, <span class="st">"Very frequently"</span>), <span class="at">ordered=</span><span class="cn">TRUE</span>)),</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Effect categorical:</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">music_effects =</span> <span class="fu">factor</span>(music_effects, <span class="at">levels=</span><span class="fu">c</span>(<span class="st">"Worsen"</span>, <span class="st">"No effect"</span>, <span class="st">"Improve"</span>)),</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Derive binary effect:</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">music_effects2 =</span> <span class="fu">case_when</span>(music_effects <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Worsen"</span>, <span class="st">"No effect"</span>) <span class="sc">~</span> <span class="dv">0</span>,</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>                               music_effects<span class="sc">==</span><span class="st">"Improve"</span> <span class="sc">~</span> <span class="dv">1</span>),</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">music_effects2 =</span> <span class="fu">factor</span>(music_effects2, </span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>                            <span class="at">levels=</span><span class="fu">c</span>(<span class="dv">0</span>,<span class="dv">1</span>), <span class="at">labels=</span><span class="fu">c</span>(<span class="st">"Not Improve"</span>, <span class="st">"Improve"</span>)),</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Derive musician status:</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">musician =</span> <span class="fu">case_when</span>(</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>      instrumentalist <span class="sc">==</span> <span class="st">"Yes"</span> <span class="sc">|</span> composer<span class="sc">==</span> <span class="st">"Yes"</span> <span class="sc">~</span> <span class="st">"Yes"</span>,</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(instrumentalist)  <span class="sc">&amp;</span> <span class="fu">is.na</span>(composer) <span class="sc">~</span> <span class="cn">NA</span>,</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="st">"No"</span>),</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">musician =</span> <span class="fu">as.factor</span>(musician)</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span> </span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>permissions, <span class="sc">-</span>timestamp)</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="co">#Check effects derivation:</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(mxmh<span class="sc">$</span>music_effects, mxmh<span class="sc">$</span>music_effects2, <span class="at">useNA =</span> <span class="st">"ifany"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>           
             Not Improve Improve
@@ -309,15 +272,15 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
   No effect         169       0
   Improve             0     542</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Check musician derivation:</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(mxmh<span class="sc">$</span>musician, <span class="at">useNA =</span> <span class="st">"ifany"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Check musician derivation:</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(mxmh<span class="sc">$</span>musician, <span class="at">useNA =</span> <span class="st">"ifany"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
  No Yes 
 462 266 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="sc">|&gt;</span> <span class="fu">group_by</span>(musician, instrumentalist, composer) <span class="sc">|&gt;</span> </span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">n=</span><span class="fu">n</span>(), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span> <span class="fu">print</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="sc">|&gt;</span> <span class="fu">group_by</span>(musician, instrumentalist, composer) <span class="sc">|&gt;</span> </span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">n=</span><span class="fu">n</span>(), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span> <span class="fu">print</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 6 × 4
   musician instrumentalist composer     n
@@ -329,11 +292,11 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 5 Yes      No              Yes         33
 6 Yes      &lt;NA&gt;            Yes          1</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Drop derivation sources (not needed once checked):</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="sc">-</span>music_effects, <span class="sc">-</span>instrumentalist, <span class="sc">-</span>composer)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="co">#Check structure of updated data:</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(mxmh)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Drop derivation sources (not needed once checked):</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="sc">-</span>music_effects, <span class="sc">-</span>instrumentalist, <span class="sc">-</span>composer)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co">#Check structure of updated data:</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(mxmh)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>tibble [728 × 30] (S3: tbl_df/tbl/data.frame)
  $ age                       : num [1:728] 18 61 18 18 18 21 19 18 18 19 ...
@@ -374,7 +337,7 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <section id="assess-missingness" class="level3">
 <h3 class="anchored" data-anchor-id="assess-missingness">Assess Missingness:</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="sc">|&gt;</span> <span class="fu">is.na</span>() <span class="sc">|&gt;</span> <span class="fu">colSums</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="sc">|&gt;</span> <span class="fu">is.na</span>() <span class="sc">|&gt;</span> <span class="fu">colSums</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>                       age  primary_streaming_service 
                          1                          1 
@@ -412,306 +375,342 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <li><code>bpm</code> has a high degree of missingness (n=107) and is not of interest for modeling. This variable can be ignored/dropped.</li>
 <li><code>age</code>, <code>while_working</code>, and <code>musician</code> are planned model predictors and missing records will need to be excluded.</li>
 </ul>
-<p><em>Update the working dataset:</em></p>
-<ul>
-<li>exclude records missing key variables</li>
-<li>drop <code>bpm</code> since this will not be used</li>
-</ul>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span> </span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(age)) <span class="sc">|&gt;</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(while_working)) <span class="sc">|&gt;</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(musician)) <span class="sc">|&gt;</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>bpm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
 </section>
 <section id="categorical-variables" class="level3">
 <h3 class="anchored" data-anchor-id="categorical-variables">Categorical Variables</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>factors <span class="ot">&lt;-</span> <span class="fu">names</span>(mxmh <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">where</span>(is.factor)))</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="fu">lapply</span>(factors, <span class="cf">function</span>(x) {</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">#Univariate frequency</span></span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  freq <span class="ot">&lt;-</span> <span class="fu">table</span>(mxmh[[x]], <span class="at">useNA =</span> <span class="st">"ifany"</span>)</span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  <span class="co">#Clean storage of freqs + percents</span></span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(</span>
-<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">variable =</span> x,</span>
-<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">level =</span> <span class="fu">names</span>(freq),</span>
-<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">n =</span> <span class="fu">as.numeric</span>(freq),</span>
-<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">pct =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">prop.table</span>(freq), <span class="dv">2</span>)</span>
-<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>})  <span class="co">#implicit print of the list</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>factors <span class="ot">&lt;-</span> <span class="fu">names</span>(mxmh <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">where</span>(is.factor)))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">lapply</span>(factors, <span class="cf">function</span>(x) {</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">#Univariate frequency</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  freq <span class="ot">&lt;-</span> <span class="fu">table</span>(mxmh[[x]], <span class="at">useNA =</span> <span class="st">"ifany"</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="co">#Clean storage of freqs + percents</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">variable =</span> x,</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">level =</span> <span class="fu">names</span>(freq),</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">n =</span> <span class="fu">as.numeric</span>(freq),</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">pct =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">prop.table</span>(freq), <span class="dv">2</span>)</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>})  <span class="co">#implicit print of the list</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
 # A tibble: 7 × 4
   variable                  level                                 n pct        
   &lt;chr&gt;                     &lt;chr&gt;                             &lt;dbl&gt; &lt;table[1d]&gt;
-1 primary_streaming_service Apple Music                          50  6.90      
-2 primary_streaming_service I do not use a streaming service.    69  9.52      
-3 primary_streaming_service Other streaming service              49  6.76      
-4 primary_streaming_service Pandora                              10  1.38      
-5 primary_streaming_service Spotify                             453 62.48      
-6 primary_streaming_service YouTube Music                        93 12.83      
+1 primary_streaming_service Apple Music                          50  6.87      
+2 primary_streaming_service I do not use a streaming service.    70  9.62      
+3 primary_streaming_service Other streaming service              49  6.73      
+4 primary_streaming_service Pandora                              10  1.37      
+5 primary_streaming_service Spotify                             455 62.50      
+6 primary_streaming_service YouTube Music                        93 12.77      
 7 primary_streaming_service &lt;NA&gt;                                  1  0.14      
 
 [[2]]
-# A tibble: 2 × 4
+# A tibble: 3 × 4
   variable      level     n pct        
   &lt;chr&gt;         &lt;chr&gt; &lt;dbl&gt; &lt;table[1d]&gt;
-1 while_working Yes     572 78.9       
-2 while_working No      153 21.1       
+1 while_working Yes     573 78.71      
+2 while_working No      153 21.02      
+3 while_working &lt;NA&gt;      2  0.27      
 
 [[3]]
 # A tibble: 16 × 4
    variable  level                n pct        
    &lt;chr&gt;     &lt;chr&gt;            &lt;dbl&gt; &lt;table[1d]&gt;
- 1 fav_genre Classical           53  7.31      
- 2 fav_genre Country             25  3.45      
- 3 fav_genre EDM                 36  4.97      
- 4 fav_genre Folk                29  4.00      
- 5 fav_genre Gospel               6  0.83      
- 6 fav_genre Hip hop             34  4.69      
- 7 fav_genre Jazz                20  2.76      
- 8 fav_genre K pop               22  3.03      
- 9 fav_genre Latin                2  0.28      
-10 fav_genre Lofi                10  1.38      
-11 fav_genre Metal               88 12.14      
-12 fav_genre Pop                114 15.72      
-13 fav_genre R&amp;B                 35  4.83      
-14 fav_genre Rap                 22  3.03      
-15 fav_genre Rock               185 25.52      
-16 fav_genre Video game music    44  6.07      
+ 1 fav_genre Classical           53  7.28      
+ 2 fav_genre Country             25  3.43      
+ 3 fav_genre EDM                 36  4.95      
+ 4 fav_genre Folk                29  3.98      
+ 5 fav_genre Gospel               6  0.82      
+ 6 fav_genre Hip hop             35  4.81      
+ 7 fav_genre Jazz                20  2.75      
+ 8 fav_genre K pop               23  3.16      
+ 9 fav_genre Latin                2  0.27      
+10 fav_genre Lofi                10  1.37      
+11 fav_genre Metal               88 12.09      
+12 fav_genre Pop                114 15.66      
+13 fav_genre R&amp;B                 35  4.81      
+14 fav_genre Rap                 22  3.02      
+15 fav_genre Rock               186 25.55      
+16 fav_genre Video game music    44  6.04      
 
 [[4]]
 # A tibble: 2 × 4
   variable    level     n pct        
   &lt;chr&gt;       &lt;chr&gt; &lt;dbl&gt; &lt;table[1d]&gt;
-1 exploratory Yes     519 71.59      
-2 exploratory No      206 28.41      
+1 exploratory Yes     521 71.57      
+2 exploratory No      207 28.43      
 
 [[5]]
 # A tibble: 3 × 4
   variable          level     n pct        
   &lt;chr&gt;             &lt;chr&gt; &lt;dbl&gt; &lt;table[1d]&gt;
-1 foreign_languages Yes     397 54.76      
-2 foreign_languages No      325 44.83      
+1 foreign_languages Yes     400 54.95      
+2 foreign_languages No      325 44.64      
 3 foreign_languages &lt;NA&gt;      3  0.41      
 
 [[6]]
 # A tibble: 4 × 4
   variable            level               n pct        
   &lt;chr&gt;               &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_classical Never             168 23.17      
-2 frequency_classical Rarely            253 34.90      
-3 frequency_classical Sometimes         196 27.03      
-4 frequency_classical Very frequently   108 14.90      
+1 frequency_classical Never             168 23.08      
+2 frequency_classical Rarely            255 35.03      
+3 frequency_classical Sometimes         197 27.06      
+4 frequency_classical Very frequently   108 14.84      
 
 [[7]]
 # A tibble: 4 × 4
   variable          level               n pct        
   &lt;chr&gt;             &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_country Never             337 46.48      
-2 frequency_country Rarely            230 31.72      
-3 frequency_country Sometimes         109 15.03      
-4 frequency_country Very frequently    49  6.76      
+1 frequency_country Never             339 46.57      
+2 frequency_country Rarely            231 31.73      
+3 frequency_country Sometimes         109 14.97      
+4 frequency_country Very frequently    49  6.73      
 
 [[8]]
 # A tibble: 4 × 4
   variable      level               n pct        
   &lt;chr&gt;         &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_edm Never             301 41.52      
-2 frequency_edm Rarely            191 26.34      
-3 frequency_edm Sometimes         145 20.00      
-4 frequency_edm Very frequently    88 12.14      
+1 frequency_edm Never             302 41.48      
+2 frequency_edm Rarely            193 26.51      
+3 frequency_edm Sometimes         145 19.92      
+4 frequency_edm Very frequently    88 12.09      
 
 [[9]]
 # A tibble: 4 × 4
   variable       level               n pct        
   &lt;chr&gt;          &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_folk Never             288 39.72      
-2 frequency_folk Rarely            218 30.07      
-3 frequency_folk Sometimes         143 19.72      
-4 frequency_folk Very frequently    76 10.48      
+1 frequency_folk Never             290 39.84      
+2 frequency_folk Rarely            218 29.95      
+3 frequency_folk Sometimes         144 19.78      
+4 frequency_folk Very frequently    76 10.44      
 
 [[10]]
 # A tibble: 4 × 4
   variable         level               n pct        
   &lt;chr&gt;            &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_gospel Never             528 72.83      
-2 frequency_gospel Rarely            133 18.34      
-3 frequency_gospel Sometimes          50  6.90      
-4 frequency_gospel Very frequently    14  1.93      
+1 frequency_gospel Never             531 72.94      
+2 frequency_gospel Rarely            133 18.27      
+3 frequency_gospel Sometimes          50  6.87      
+4 frequency_gospel Very frequently    14  1.92      
 
 [[11]]
 # A tibble: 4 × 4
   variable          level               n pct        
   &lt;chr&gt;             &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_hip_hop Never             178 24.55      
-2 frequency_hip_hop Rarely            211 29.10      
-3 frequency_hip_hop Sometimes         215 29.66      
-4 frequency_hip_hop Very frequently   121 16.69      
+1 frequency_hip_hop Never             179 24.59      
+2 frequency_hip_hop Rarely            211 28.98      
+3 frequency_hip_hop Sometimes         216 29.67      
+4 frequency_hip_hop Very frequently   122 16.76      
 
 [[12]]
 # A tibble: 4 × 4
   variable       level               n pct        
   &lt;chr&gt;          &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_jazz Never             256 35.31      
-2 frequency_jazz Rarely            244 33.66      
-3 frequency_jazz Sometimes         173 23.86      
-4 frequency_jazz Very frequently    52  7.17      
+1 frequency_jazz Never             257 35.30      
+2 frequency_jazz Rarely            245 33.65      
+3 frequency_jazz Sometimes         174 23.90      
+4 frequency_jazz Very frequently    52  7.14      
 
 [[13]]
 # A tibble: 4 × 4
   variable        level               n pct        
   &lt;chr&gt;           &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_k_pop Never             412 56.83      
-2 frequency_k_pop Rarely            175 24.14      
-3 frequency_k_pop Sometimes          66  9.10      
-4 frequency_k_pop Very frequently    72  9.93      
+1 frequency_k_pop Never             413 56.73      
+2 frequency_k_pop Rarely            175 24.04      
+3 frequency_k_pop Sometimes          67  9.20      
+4 frequency_k_pop Very frequently    73 10.03      
 
 [[14]]
 # A tibble: 4 × 4
   variable        level               n pct        
   &lt;chr&gt;           &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_latin Never             437 60.28      
-2 frequency_latin Rarely            171 23.59      
-3 frequency_latin Sometimes          86 11.86      
-4 frequency_latin Very frequently    31  4.28      
+1 frequency_latin Never             439 60.30      
+2 frequency_latin Rarely            171 23.49      
+3 frequency_latin Sometimes          86 11.81      
+4 frequency_latin Very frequently    32  4.40      
 
 [[15]]
 # A tibble: 4 × 4
   variable       level               n pct        
   &lt;chr&gt;          &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_lofi Never             277 38.21      
-2 frequency_lofi Rarely            206 28.41      
-3 frequency_lofi Sometimes         158 21.79      
-4 frequency_lofi Very frequently    84 11.59      
+1 frequency_lofi Never             278 38.19      
+2 frequency_lofi Rarely            207 28.43      
+3 frequency_lofi Sometimes         158 21.70      
+4 frequency_lofi Very frequently    85 11.68      
 
 [[16]]
 # A tibble: 4 × 4
   variable        level               n pct        
   &lt;chr&gt;           &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_metal Never             258 35.59      
-2 frequency_metal Rarely            190 26.21      
-3 frequency_metal Sometimes         131 18.07      
-4 frequency_metal Very frequently   146 20.14      
+1 frequency_metal Never             259 35.58      
+2 frequency_metal Rarely            191 26.24      
+3 frequency_metal Sometimes         132 18.13      
+4 frequency_metal Very frequently   146 20.05      
 
 [[17]]
 # A tibble: 4 × 4
   variable      level               n pct        
   &lt;chr&gt;         &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_pop Never              55  7.59      
-2 frequency_pop Rarely            141 19.45      
-3 frequency_pop Sometimes         256 35.31      
-4 frequency_pop Very frequently   273 37.66      
+1 frequency_pop Never              55  7.55      
+2 frequency_pop Rarely            142 19.51      
+3 frequency_pop Sometimes         257 35.30      
+4 frequency_pop Very frequently   274 37.64      
 
 [[18]]
 # A tibble: 4 × 4
   variable      level               n pct        
   &lt;chr&gt;         &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_r_b Never             224 30.90      
-2 frequency_r_b Rarely            209 28.83      
-3 frequency_r_b Sometimes         177 24.41      
-4 frequency_r_b Very frequently   115 15.86      
+1 frequency_r_b Never             224 30.77      
+2 frequency_r_b Rarely            210 28.85      
+3 frequency_r_b Sometimes         178 24.45      
+4 frequency_r_b Very frequently   116 15.93      
 
 [[19]]
 # A tibble: 4 × 4
   variable      level               n pct        
   &lt;chr&gt;         &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_rap Never             197 27.17      
-2 frequency_rap Rarely            211 29.10      
-3 frequency_rap Sometimes         192 26.48      
-4 frequency_rap Very frequently   125 17.24      
+1 frequency_rap Never             198 27.20      
+2 frequency_rap Rarely            212 29.12      
+3 frequency_rap Sometimes         193 26.51      
+4 frequency_rap Very frequently   125 17.17      
 
 [[20]]
 # A tibble: 4 × 4
   variable       level               n pct        
   &lt;chr&gt;          &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_rock Never              89 12.28      
-2 frequency_rock Rarely             95 13.10      
-3 frequency_rock Sometimes         214 29.52      
-4 frequency_rock Very frequently   327 45.10      
+1 frequency_rock Never              89 12.23      
+2 frequency_rock Rarely             96 13.19      
+3 frequency_rock Sometimes         215 29.53      
+4 frequency_rock Very frequently   328 45.05      
 
 [[21]]
 # A tibble: 4 × 4
   variable                   level               n pct        
   &lt;chr&gt;                      &lt;chr&gt;           &lt;dbl&gt; &lt;table[1d]&gt;
-1 frequency_video_game_music Never             232 32.0       
-2 frequency_video_game_music Rarely            195 26.9       
-3 frequency_video_game_music Sometimes         182 25.1       
-4 frequency_video_game_music Very frequently   116 16.0       
+1 frequency_video_game_music Never             233 32.01      
+2 frequency_video_game_music Rarely            195 26.79      
+3 frequency_video_game_music Sometimes         184 25.27      
+4 frequency_video_game_music Very frequently   116 15.93      
 
 [[22]]
 # A tibble: 2 × 4
   variable       level           n pct        
   &lt;chr&gt;          &lt;chr&gt;       &lt;dbl&gt; &lt;table[1d]&gt;
-1 music_effects2 Not Improve   185 25.52      
-2 music_effects2 Improve       540 74.48      
+1 music_effects2 Not Improve   186 25.55      
+2 music_effects2 Improve       542 74.45      
 
 [[23]]
 # A tibble: 2 × 4
   variable level     n pct        
   &lt;chr&gt;    &lt;chr&gt; &lt;dbl&gt; &lt;table[1d]&gt;
-1 musician No      459 63.31      
-2 musician Yes     266 36.69      </code></pre>
+1 musician No      462 63.46      
+2 musician Yes     266 36.54      </code></pre>
 </div>
 </div>
 <ul>
-<li><code>primary_streaming_service</code> and <code>fav_genre</code> are not a compelling candidate predictors and can be ignored/dropped</li>
-<li><code>frequency_&lt;genre&gt;</code> variables are also not compelling predictor candidates (plus these would add 16 x 3 dummy coded variables to the model)</li>
-<li>This leaves <code>while_working</code>, <code>exploratory</code>, <code>foreign_languages</code>, and <code>musician</code> as categorical predictors. The 3 records missing a response for <code>foreign_languages</code> need to be removed.</li>
+<li><code>primary_streaming_service</code> is not a compelling candidate predictors and can be ignored/dropped</li>
+<li><code>frequency_&lt;genre&gt;</code> variables could be interesting, but I would need to include all 16, which is a bit much.</li>
+<li>This leaves <code>fav_genre</code>, <code>while_working</code>, <code>exploratory</code>, <code>foreign_languages</code>, and <code>musician</code> as categorical predictors.</li>
 </ul>
-<p><em>Update the working dataset:</em></p>
-<ul>
-<li>exclude records missing the foreign_languages predictor</li>
-<li>drop variables that are no longer of interest for modeling</li>
-</ul>
+<p><strong>Explore binary predictors x outcome:</strong></p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span></span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(foreign_languages)) <span class="sc">|&gt;</span></span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span><span class="fu">c</span>(primary_streaming_service, fav_genre, <span class="fu">starts_with</span>(<span class="st">"freq"</span>))) </span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Check remaining contents of dataset</span></span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(mxmh)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>while_working, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code> [1] "age"               "hours_per_day"     "while_working"    
- [4] "exploratory"       "foreign_languages" "anxiety"          
- [7] "depression"        "insomnia"          "ocd"              
-[10] "music_effects2"    "musician"         </code></pre>
+<pre><code>     
+      Not Improve Improve
+  Yes        0.67    0.83
+  No         0.33    0.17</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>exploratory, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     
+      Not Improve Improve
+  Yes        0.60    0.76
+  No         0.40    0.24</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>foreign_languages, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     
+      Not Improve Improve
+  Yes        0.55    0.55
+  No         0.45    0.45</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>musician, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     
+      Not Improve Improve
+  No         0.74    0.60
+  Yes        0.26    0.40</code></pre>
 </div>
 </div>
+<ul>
+<li><code>foreign_languages</code> is about 50:50 and may not be a meaningful predictor.</li>
+<li>Everything else looks reasonably distributed.</li>
+</ul>
+<p>What about <code>fav_genre</code>?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Frequency for Genre</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(mxmh<span class="sc">$</span>fav_genre, mxmh<span class="sc">$</span>music_effects2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                  
+                   Not Improve Improve
+  Classical                 14      39
+  Country                    5      20
+  EDM                        6      30
+  Folk                       6      23
+  Gospel                     0       6
+  Hip hop                    4      31
+  Jazz                       4      16
+  K pop                      4      19
+  Latin                      1       1
+  Lofi                       0      10
+  Metal                     21      67
+  Pop                       29      85
+  R&amp;B                        9      26
+  Rap                        5      17
+  Rock                      60     126
+  Video game music          18      26</code></pre>
+</div>
+</div>
+<ul>
+<li>Tree-based models should do ok with the sparsity.</li>
+<li>There are some genre-specific divisions in the outcome, so this may be a good predictor.</li>
+</ul>
 </section>
 <section id="continuous-variables" class="level3">
 <h3 class="anchored" data-anchor-id="continuous-variables">Continuous Variables</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(mxmh <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">where</span>(is.numeric)) )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(mxmh <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">where</span>(is.numeric)) )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>      age        hours_per_day      anxiety         depression   
- Min.   :10.00   Min.   : 0.00   Min.   : 0.000   Min.   : 0.00  
- 1st Qu.:18.00   1st Qu.: 2.00   1st Qu.: 4.000   1st Qu.: 2.00  
- Median :21.00   Median : 3.00   Median : 6.000   Median : 5.00  
- Mean   :25.13   Mean   : 3.59   Mean   : 5.843   Mean   : 4.81  
- 3rd Qu.:27.75   3rd Qu.: 5.00   3rd Qu.: 8.000   3rd Qu.: 7.00  
- Max.   :89.00   Max.   :24.00   Max.   :10.000   Max.   :10.00  
-    insomnia           ocd        
- Min.   : 0.000   Min.   : 0.000  
- 1st Qu.: 1.000   1st Qu.: 0.000  
- Median : 3.000   Median : 2.000  
- Mean   : 3.733   Mean   : 2.637  
- 3rd Qu.: 6.000   3rd Qu.: 4.000  
- Max.   :10.000   Max.   :10.000  </code></pre>
+<pre><code>      age        hours_per_day         bpm               anxiety     
+ Min.   :10.00   Min.   : 0.000   Min.   :        0   Min.   : 0.00  
+ 1st Qu.:18.00   1st Qu.: 2.000   1st Qu.:      100   1st Qu.: 4.00  
+ Median :21.00   Median : 3.000   Median :      120   Median : 6.00  
+ Mean   :25.14   Mean   : 3.591   Mean   :  1602687   Mean   : 5.85  
+ 3rd Qu.:28.00   3rd Qu.: 5.000   3rd Qu.:      144   3rd Qu.: 8.00  
+ Max.   :89.00   Max.   :24.000   Max.   :999999999   Max.   :10.00  
+ NAs    :1                        NAs    :104                        
+   depression        insomnia           ocd        
+ Min.   : 0.000   Min.   : 0.000   Min.   : 0.000  
+ 1st Qu.: 2.000   1st Qu.: 1.000   1st Qu.: 0.000  
+ Median : 5.000   Median : 3.000   Median : 2.000  
+ Mean   : 4.804   Mean   : 3.753   Mean   : 2.646  
+ 3rd Qu.: 7.000   3rd Qu.: 6.000   3rd Qu.: 5.000  
+ Max.   :10.000   Max.   :10.000   Max.   :10.000  
+                                                   </code></pre>
 </div>
 </div>
 <ul>
 <li><code>age</code> spans a wide range, but appears to have a reasonable distribution. Check age x outcome.</li>
 <li><code>hours_per_day</code> appears to be heavily skewed with extremely high outliers. Investigate further.</li>
-<li>mental health variables (range: 0-10) could be treated as continuous or categorical. However, my bigger concern is that these variables could be confounders for the outcome of interest. Exclude from model, but preserve for any post-hoc investigation of mental health cohorts.</li>
+<li>mental health variables (range: 0-10) could be treated as continuous or ordinal. However, my bigger concern is that these variables could be confounders for the outcome of interest. Exclude from model, but preserve on data to support any post-hoc investigation of mental health cohorts.</li>
 </ul>
 <p><strong>Investigate age x outcome:</strong></p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mxmh, <span class="fu">aes</span>(<span class="at">x=</span>age, <span class="at">group=</span>music_effects2, <span class="at">fill=</span>music_effects2)) <span class="sc">+</span></span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_density</span>(<span class="at">alpha=</span><span class="fl">0.3</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mxmh <span class="sc">|&gt;</span> <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(age)), <span class="fu">aes</span>(<span class="at">x=</span>age, <span class="at">group=</span>music_effects2, <span class="at">fill=</span>music_effects2)) <span class="sc">+</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_density</span>(<span class="at">alpha=</span><span class="fl">0.3</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -720,12 +719,12 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 </div>
 </div>
 </div>
-<p>Age distributions are reasonably similar distribution across outcome levels (no sign of complete separation).</p>
+<p>Age distributions are reasonably similar distribution across outcome levels (no sign of complete separation). May not be an important predictor.</p>
 <p><strong>Investigate hours of music per day:</strong></p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Histogram</span></span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mxmh, <span class="fu">aes</span>(<span class="at">x=</span>hours_per_day)) <span class="sc">+</span></span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>() <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Histogram</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mxmh, <span class="fu">aes</span>(<span class="at">x=</span>hours_per_day)) <span class="sc">+</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>() <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>`stat_bin()` using `bins = 30`. Pick better value `binwidth`.</code></pre>
 </div>
@@ -736,82 +735,68 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Frequencies</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">xtabs</span>(<span class="sc">~</span>hours_per_day, <span class="at">data=</span>mxmh)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Frequencies</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">xtabs</span>(<span class="sc">~</span>hours_per_day, <span class="at">data=</span>mxmh)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>hours_per_day
    0  0.1 0.25  0.5  0.7    1  1.5    2  2.5    3    4  4.5    5    6    7    8 
-   5    1    3   20    1  115   14  170    6  116   83    1   54   47   15   29 
-   9   10   11   12   14   15   16   18   20   24 
-   3   20    1    9    1    2    1    1    1    3 </code></pre>
+   6    1    3   20    1  115   15  171    6  118   83    1   54   47   15   29 
+   9   10   11   12   13   14   15   16   18   20   24 
+   3   20    1    9    1    1    2    1    1    1    3 </code></pre>
 </div>
 </div>
-<p>This was a tough call…<br>
-</p>
-<p>Since this project is focused on prediction, I chose to exclude the 3 extreme outlier records who reported 24 hours of daily music listing.</p>
+<p>Since this project is focused on prediction, I will exclude the 3 extreme outlier records who reported 24 hours of daily music listing.</p>
 <ul>
 <li>In my opinion, 24 hours of daily music is impossible (people need to sleep).</li>
 <li>I could see some people arguing that music played while sleeping counts as “passive” listening, but this is a stretch and not representative of a general population.</li>
-<li>The next highest report is 20 hours. This is still an outlier, but it is both possible and plausible (4 hours of sleep + 20 hours awake with music playing) .: these remain in the data for modeling.</li>
+<li>The next highest report is 20 hours. This is still an outlier, but it is both possible and plausible (4 hours of sleep + 20 hours awake with music playing all day) .: these remain in the data for modeling.</li>
 </ul>
-<p><em>Update working data:</em></p>
-<ul>
-<li>drop the 3 records reporting 24hr/day listing time</li>
-</ul>
+<p><strong>Investigate hours x outcome:</strong></p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(hours_per_day <span class="sc">&lt;</span> <span class="dv">24</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><em>Export the processed data:</em></p>
-<p>Save a copy of the processed data to the repository so that the API can simply load ready-to-use data.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">save</span>(mxmh, <span class="at">file=</span><span class="st">"data/mxmh.RData"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</section>
-<section id="pre-modeling-checks" class="level3">
-<h3 class="anchored" data-anchor-id="pre-modeling-checks">Pre-Modeling Checks</h3>
-<p>Does daily listening appear to be associated? - Maybe, but probably not</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mxmh, <span class="fu">aes</span>(<span class="at">x=</span>music_effects2, <span class="at">y=</span>hours_per_day, <span class="at">fill=</span>music_effects2)) <span class="sc">+</span></span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span> <span class="fu">scale_fill_hue</span>() <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(mxmh, <span class="fu">aes</span>(<span class="at">x=</span>music_effects2, <span class="at">y=</span>hours_per_day, <span class="at">fill=</span>music_effects2)) <span class="sc">+</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span> <span class="fu">scale_fill_hue</span>() <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="ST558_ModelBuilding_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" width="672"></p>
+<p><img src="ST558_ModelBuilding_files/figure-html/unnamed-chunk-12-1.png" class="img-fluid figure-img" width="672"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>Do any of the categorical variables need to be strata for train/test? - Nope, all reasonably distributed</p>
+<p>Slight differences in distribution. Might be associated with outcome, but probably not.</p>
+</section>
+<section id="analysis-dataset" class="level3">
+<h3 class="anchored" data-anchor-id="analysis-dataset">Analysis Dataset</h3>
+<p>Isolate the records and data of interest based on EDA findings.</p>
+<ul>
+<li>select outcome, predictors, and mental health (as “cohort”) variables</li>
+<li>preserve records that are not missing any outcomes or predictors</li>
+<li>exclude the 3 individuals reporting 24 hours of listing time per day</li>
+</ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>while_working, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>mxmh <span class="ot">&lt;-</span> mxmh <span class="sc">|&gt;</span> </span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(music_effects2, age, hours_per_day, while_working, fav_genre,</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>         foreign_languages, exploratory, musician,</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>         anxiety, depression, insomnia, ocd)  <span class="sc">|&gt;</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(age)) <span class="sc">|&gt;</span>                <span class="co"># -1 record</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(while_working)) <span class="sc">|&gt;</span>      <span class="co"># -2 records</span></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(foreign_languages)) <span class="sc">|&gt;</span>  <span class="co"># -3 records</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(hours_per_day <span class="sc">&lt;</span> <span class="dv">24</span>)            <span class="co"># -3 records</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a><span class="co">#Check missingness</span></span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(mxmh))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>     
-      Not Improve Improve
-  Yes        0.67    0.83
-  No         0.33    0.17</code></pre>
+<pre><code>   music_effects2               age     hours_per_day     while_working 
+                0                 0                 0                 0 
+        fav_genre foreign_languages       exploratory          musician 
+                0                 0                 0                 0 
+          anxiety        depression          insomnia               ocd 
+                0                 0                 0                 0 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>exploratory, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>     
-      Not Improve Improve
-  Yes        0.61    0.75
-  No         0.39    0.25</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>foreign_languages, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>     
-      Not Improve Improve
-  Yes        0.55    0.55
-  No         0.45    0.45</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prop.table</span>(<span class="fu">table</span>(mxmh<span class="sc">$</span>musician, mxmh<span class="sc">$</span>music_effects2), <span class="at">margin=</span><span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>) </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>     
-      Not Improve Improve
-  No         0.75    0.60
-  Yes        0.25    0.40</code></pre>
-</div>
+<p>Save a copy of the processed data to the repository so that the API can simply load the ready-to-use data.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">save</span>(mxmh, <span class="at">file=</span><span class="st">"data/mxmh.RData"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 </section>
@@ -822,6 +807,7 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <li>age (continuous; years)</li>
 <li>number of hours the respondent listens to music per day (continuous; hours)</li>
 <li>listens to music while working or studying (categorical; Yes/No)</li>
+<li>favorite genre (categorical; 16 levels)</li>
 <li>actively explores new artists/genres (categorical; Yes/No)</li>
 <li>regularly listens to music with lyrics in a different language (categorical; Yes/No)</li>
 <li>is a musician (categorical; Yes/No)</li>
@@ -829,17 +815,21 @@ permissions*                736   1 1.00e+00       1.00</code></pre>
 <p><strong>Data Partitions</strong></p>
 <p>Set seed and split the data into training and test sets (70:30).<br>
 Then partition the training set into 5 folds for cross-validation.</p>
-<p>Note that the binary outcome (<code>music_effects2</code>) was used as a stratification factor in the initial split. EDA showed that the sample proportions are 74% “Improve” and 26% “Not Improve”, so stratification ensures that both the training and test test have roughly the same proportions of each outcome level. Several of the predictors are highly imbalanced (e.g., 79% of the sample listen to music while working); however, I chose not to use any predictors as stratifiers.</p>
+<p>Note that the binary outcome (<code>music_effects2</code>) was used as a stratification factor in the initial split.</p>
+<ul>
+<li>EDA showed that the sample proportions are 74% “Improve” and 26% “Not Improve”, so stratification ensures that both the training and test test have roughly the same proportions of each outcome level.</li>
+<li>Several of the predictors are highly imbalanced (e.g., 79% of the sample listen to music while working); however, I chose to prioritize the outcome for strata.</li>
+</ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">456</span>)</span>
-<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Split train (70%) + test (30%) </span></span>
-<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>mxmh_split <span class="ot">&lt;-</span> <span class="fu">initial_split</span>(mxmh, <span class="at">prop =</span> <span class="fl">0.7</span>, <span class="at">strata =</span> music_effects2)</span>
-<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>mxmh_train <span class="ot">&lt;-</span> <span class="fu">training</span>(mxmh_split)</span>
-<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>mxmh_test  <span class="ot">&lt;-</span> <span class="fu">testing</span>(mxmh_split)</span>
-<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Partition training into 5 folds</span></span>
-<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>mxmh_folds <span class="ot">&lt;-</span> <span class="fu">vfold_cv</span>(mxmh_train, <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">456</span>)</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Split train (70%) + test (30%) </span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>mxmh_split <span class="ot">&lt;-</span> <span class="fu">initial_split</span>(mxmh, <span class="at">prop =</span> <span class="fl">0.7</span>, <span class="at">strata =</span> music_effects2)</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>mxmh_train <span class="ot">&lt;-</span> <span class="fu">training</span>(mxmh_split)</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>mxmh_test  <span class="ot">&lt;-</span> <span class="fu">testing</span>(mxmh_split)</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Partition training into 5 folds</span></span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>mxmh_folds <span class="ot">&lt;-</span> <span class="fu">vfold_cv</span>(mxmh_train, <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Modeling Methods</strong></p>
 <p>Two families of models are considered: Classification Tree and Random Forest.</p>
@@ -850,8 +840,8 @@ Then partition the training set into 5 folds for cross-validation.</p>
 </ul>
 <p>Log-loss will be the primary metric for assessing performance, but accuracy metrics will also be produced. The outcome sample proportions are nearly a 75:25 split, so log-loss is reliable.</p>
 <p>Tidymodels (recipe + model spec + workflow + fit) will be used for model building.</p>
-<section id="tuning-classification-tree" class="level3">
-<h3 class="anchored" data-anchor-id="tuning-classification-tree">Tuning: Classification Tree</h3>
+<section id="classification-tree" class="level3">
+<h3 class="anchored" data-anchor-id="classification-tree">Classification Tree</h3>
 <p><strong><em>About…</em></strong></p>
 <p><strong>Define the Tree Recipe:</strong></p>
 <p>Specify the dataset to be used, which variables are involved, and how the model should approach/handle each variable.</p>
@@ -862,28 +852,29 @@ Then partition the training set into 5 folds for cross-validation.</p>
 <li><em>step_normalize()</em>: specifies that age and daily music listening should be centered and scaled prior to modeling.</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>tree_rec <span class="ot">&lt;-</span></span>
-<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">recipe</span>(music_effects2 <span class="sc">~</span> ., <span class="at">data =</span> mxmh_train) <span class="sc">|&gt;</span></span>
-<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">update_role</span>(anxiety, depression, insomnia, ocd, <span class="at">new_role =</span> <span class="st">"cohort"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_dummy</span>(<span class="fu">all_nominal_predictors</span>()) <span class="sc">|&gt;</span></span>
-<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_normalize</span>(age, hours_per_day)</span>
-<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(tree_rec)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>tree_rec <span class="ot">&lt;-</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">recipe</span>(music_effects2 <span class="sc">~</span> ., <span class="at">data =</span> mxmh_train) <span class="sc">|&gt;</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">update_role</span>(anxiety, depression, insomnia, ocd, <span class="at">new_role =</span> <span class="st">"cohort"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_dummy</span>(<span class="fu">all_nominal_predictors</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_normalize</span>(age, hours_per_day)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(tree_rec)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 11 × 4
+<pre><code># A tibble: 12 × 4
    variable          type      role      source  
    &lt;chr&gt;             &lt;list&gt;    &lt;chr&gt;     &lt;chr&gt;   
  1 age               &lt;chr [2]&gt; predictor original
  2 hours_per_day     &lt;chr [2]&gt; predictor original
  3 while_working     &lt;chr [3]&gt; predictor original
- 4 exploratory       &lt;chr [3]&gt; predictor original
+ 4 fav_genre         &lt;chr [3]&gt; predictor original
  5 foreign_languages &lt;chr [3]&gt; predictor original
- 6 anxiety           &lt;chr [2]&gt; cohort    original
- 7 depression        &lt;chr [2]&gt; cohort    original
- 8 insomnia          &lt;chr [2]&gt; cohort    original
- 9 ocd               &lt;chr [2]&gt; cohort    original
-10 musician          &lt;chr [3]&gt; predictor original
-11 music_effects2    &lt;chr [3]&gt; outcome   original</code></pre>
+ 6 exploratory       &lt;chr [3]&gt; predictor original
+ 7 musician          &lt;chr [3]&gt; predictor original
+ 8 anxiety           &lt;chr [2]&gt; cohort    original
+ 9 depression        &lt;chr [2]&gt; cohort    original
+10 insomnia          &lt;chr [2]&gt; cohort    original
+11 ocd               &lt;chr [2]&gt; cohort    original
+12 music_effects2    &lt;chr [3]&gt; outcome   original</code></pre>
 </div>
 </div>
 <p><strong>Define the Model and Engine:</strong></p>
@@ -893,19 +884,19 @@ Then partition the training set into 5 folds for cross-validation.</p>
 <li>Classification mode indicates that the outcome is binary and the tree model needs to perform a classification task (as opposed to a regression task for a continuous outcome).</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>tree_mod <span class="ot">&lt;-</span> <span class="fu">decision_tree</span>(<span class="at">tree_depth =</span> <span class="fu">tune</span>(),</span>
-<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>                          <span class="at">cost_complexity =</span> <span class="fu">tune</span>()) <span class="sc">|&gt;</span></span>
-<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(<span class="st">"rpart"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_mode</span>(<span class="st">"classification"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>tree_mod <span class="ot">&lt;-</span> <span class="fu">decision_tree</span>(<span class="at">tree_depth =</span> <span class="fu">tune</span>(),</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>                          <span class="at">cost_complexity =</span> <span class="fu">tune</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_engine</span>(<span class="st">"rpart"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set_mode</span>(<span class="st">"classification"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Define the Workflow:</strong></p>
 <p>Outline the model fitting process as a recipe, followed by the model spec.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>tree_wfl <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
-<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_recipe</span>(tree_rec) <span class="sc">|&gt;</span></span>
-<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_model</span>(tree_mod)</span>
-<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>tree_wfl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>tree_wfl <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_recipe</span>(tree_rec) <span class="sc">|&gt;</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_model</span>(tree_mod)</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>tree_wfl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>══ Workflow ════════════════════════════════════════════════════════════════════
 Preprocessor: Recipe
@@ -936,11 +927,11 @@ Computational engine: rpart </code></pre>
 </ul>
 <p>Actual model fitting uses <code>mxmh_folds</code> data for 5-fold cross validation and the custom <code>tree_grid</code> for specifying hyperparameters. This code also specifies the metrics of interest (accuracy and log-loss).</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Define tuning grid:</span></span>
-<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>tree_grid <span class="ot">&lt;-</span> <span class="fu">grid_regular</span>(<span class="fu">cost_complexity</span>(),</span>
-<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>                          <span class="fu">tree_depth</span>(),</span>
-<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>                          <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">10</span>,<span class="dv">5</span>))</span>
-<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>tree_grid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Define tuning grid:</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>tree_grid <span class="ot">&lt;-</span> <span class="fu">grid_regular</span>(<span class="fu">cost_complexity</span>(),</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>                          <span class="fu">tree_depth</span>(),</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>                          <span class="at">levels =</span> <span class="fu">c</span>(<span class="dv">10</span>,<span class="dv">5</span>))</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>tree_grid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 50 × 2
    cost_complexity tree_depth
@@ -957,14 +948,14 @@ Computational engine: rpart </code></pre>
 10    0.1                   1
 # ℹ 40 more rows</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Fit with the tuning grid:</span></span>
-<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>tree_fits <span class="ot">&lt;-</span> tree_wfl <span class="sc">|&gt;</span></span>
-<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(<span class="at">resamples =</span> mxmh_folds,</span>
-<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">grid =</span> tree_grid,</span>
-<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span>
-<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a><span class="co">#Confirm result structure:</span></span>
-<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a>tree_fits</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Fit with the tuning grid:</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>tree_fits <span class="ot">&lt;-</span> tree_wfl <span class="sc">|&gt;</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(<span class="at">resamples =</span> mxmh_folds,</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">grid =</span> tree_grid,</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a><span class="co">#Confirm result structure:</span></span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a>tree_fits</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># Tuning results
 # 5-fold cross-validation 
@@ -980,32 +971,61 @@ Computational engine: rpart </code></pre>
 </div>
 <p>Identify the “best” tree model and its tuning parameters.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Print relevant metric results</span></span>
-<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>tree_fits <span class="sc">|&gt;</span> </span>
-<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">collect_metrics</span>() <span class="sc">|&gt;</span>   </span>
-<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(.metric<span class="sc">==</span><span class="st">"mn_log_loss"</span>) <span class="sc">|&gt;</span> </span>
-<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mean) <span class="sc">|&gt;</span></span>
-<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n=</span><span class="dv">15</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Print relevant metric results</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>tree_fits <span class="sc">|&gt;</span> </span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">collect_metrics</span>() <span class="sc">|&gt;</span>   </span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(.metric<span class="sc">==</span><span class="st">"mn_log_loss"</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mean) <span class="sc">|&gt;</span></span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n=</span><span class="dv">15</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 50 × 8
    cost_complexity tree_depth .metric     .estimator  mean     n std_err .config
              &lt;dbl&gt;      &lt;int&gt; &lt;chr&gt;       &lt;chr&gt;      &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;  
- 1    0.0000000001          1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
- 2    0.000000001           1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
- 3    0.00000001            1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
- 4    0.0000001             1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
- 5    0.000001              1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
- 6    0.00001               1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
- 7    0.0001                1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
- 8    0.001                 1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
- 9    0.01                  1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
-10    0.1                   1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
-11    0.1                   4 mn_log_loss binary     0.567     5 0.00515 pre0_m…
-12    0.1                   8 mn_log_loss binary     0.567     5 0.00515 pre0_m…
-13    0.1                  11 mn_log_loss binary     0.567     5 0.00515 pre0_m…
-14    0.1                  15 mn_log_loss binary     0.567     5 0.00515 pre0_m…
-15    0.01                  4 mn_log_loss binary     0.572     5 0.00889 pre0_m…
+ 1    0.0000000001          4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 2    0.000000001           4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 3    0.00000001            4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 4    0.0000001             4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 5    0.000001              4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 6    0.00001               4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 7    0.0001                4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 8    0.001                 4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 9    0.01                  4 mn_log_loss binary     0.565     5 0.0101  pre0_m…
+10    0.0000000001          1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+11    0.000000001           1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+12    0.00000001            1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+13    0.0000001             1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+14    0.000001              1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
+15    0.00001               1 mn_log_loss binary     0.567     5 0.00515 pre0_m…
 # ℹ 35 more rows</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Review accuracy of tree depth=4 models</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>tree_fits <span class="sc">|&gt;</span></span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">collect_metrics</span>() <span class="sc">|&gt;</span></span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(tree_depth <span class="sc">==</span> <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 20 × 8
+   cost_complexity tree_depth .metric     .estimator  mean     n std_err .config
+             &lt;dbl&gt;      &lt;int&gt; &lt;chr&gt;       &lt;chr&gt;      &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;  
+ 1    0.0000000001          4 accuracy    binary     0.744     5 0.00804 pre0_m…
+ 2    0.0000000001          4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 3    0.000000001           4 accuracy    binary     0.744     5 0.00804 pre0_m…
+ 4    0.000000001           4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 5    0.00000001            4 accuracy    binary     0.744     5 0.00804 pre0_m…
+ 6    0.00000001            4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 7    0.0000001             4 accuracy    binary     0.744     5 0.00804 pre0_m…
+ 8    0.0000001             4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+ 9    0.000001              4 accuracy    binary     0.744     5 0.00804 pre0_m…
+10    0.000001              4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+11    0.00001               4 accuracy    binary     0.744     5 0.00804 pre0_m…
+12    0.00001               4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+13    0.0001                4 accuracy    binary     0.744     5 0.00804 pre0_m…
+14    0.0001                4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+15    0.001                 4 accuracy    binary     0.744     5 0.00804 pre0_m…
+16    0.001                 4 mn_log_loss binary     0.563     5 0.00921 pre0_m…
+17    0.01                  4 accuracy    binary     0.744     5 0.00771 pre0_m…
+18    0.01                  4 mn_log_loss binary     0.565     5 0.0101  pre0_m…
+19    0.1                   4 accuracy    binary     0.746     5 0.00481 pre0_m…
+20    0.1                   4 mn_log_loss binary     0.567     5 0.00515 pre0_m…</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Grab tuned parameters from the best fit - these will be used later</span></span>
 <span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>tree_best_params <span class="ot">&lt;-</span> <span class="fu">select_best</span>(tree_fits, <span class="at">metric =</span> <span class="st">"mn_log_loss"</span>)</span>
@@ -1014,21 +1034,18 @@ Computational engine: rpart </code></pre>
 <pre><code># A tibble: 1 × 3
   cost_complexity tree_depth .config         
             &lt;dbl&gt;      &lt;int&gt; &lt;chr&gt;           
-1    0.0000000001          1 pre0_mod01_post0</code></pre>
+1    0.0000000001          4 pre0_mod02_post0</code></pre>
 </div>
 </div>
 <p><strong>Discussion</strong></p>
-<p>The best classification tree has tree depth of 1. This means that only one branch is needed to fully classify data as success (music <em>Improves</em> mental health) vs.&nbsp;failure (music does <em>Not Improve</em> mental health).</p>
-<ul>
-<li>Several other 1-branch models had the same log-loss but with higher cost complexity (i.e., lines 2-10 in the above table).</li>
-<li>Other multi-branch models achieved the same log-loss but with much higher cost complexity (e.g., lines 11-14 in the above table)</li>
-</ul>
+<p>The best classification tree has tree depth of 4.</p>
+<p>Several other 4-node fits had the same log-loss but with higher cost complexity and no notable changes in accuracy.</p>
 </section>
-<section id="tuning-random-forest" class="level3">
-<h3 class="anchored" data-anchor-id="tuning-random-forest">Tuning: Random Forest</h3>
+<section id="random-forest" class="level3">
+<h3 class="anchored" data-anchor-id="random-forest">Random Forest</h3>
 <p><strong><em>About…</em></strong></p>
-<p>Note: The Random Forest tidymodel can reuse the same recipe as the classification tree. All the components and steps are exactly the same.</p>
 <p><strong>Define the Model and Engine:</strong></p>
+<p>Reusing the tree recipe…</p>
 <p>This time we use the random forest model with the ranger engine; <code>mtry</code> is the tuning parameter. Again, ‘classification’ mode specifies that we have a binary outcome and prediction is a classification task.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>rf_mod <span class="ot">&lt;-</span> <span class="fu">rand_forest</span>(<span class="at">mtry=</span><span class="fu">tune</span>()) <span class="sc">|&gt;</span></span>
@@ -1067,13 +1084,13 @@ Computational engine: ranger </code></pre>
 <p>Use the random forest workflow in conjunction with the 5-fold CV to tune the parameters.</p>
 <ul>
 <li><code>mxmh_folds</code> is the data source for our tuning grid,</li>
-<li>grid is set to 6 (for the 6 available predictors), and</li>
+<li>grid is set to 7 (for the 7 available predictors), and</li>
 <li>metrics of interest (accuracy and log-loss) are also specified.</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>rf_fits<span class="ot">&lt;-</span> rf_wfl <span class="sc">|&gt;</span></span>
 <span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(<span class="at">resamples =</span> mxmh_folds,</span>
-<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">grid =</span> <span class="dv">6</span>,</span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">grid =</span> <span class="dv">7</span>,</span>
 <span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy, mn_log_loss))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>i Creating pre-processing data to finalize 1 unknown parameter: "mtry"</code></pre>
@@ -1086,11 +1103,11 @@ Computational engine: ranger </code></pre>
 # A tibble: 5 × 4
   splits            id    .metrics          .notes          
   &lt;list&gt;            &lt;chr&gt; &lt;list&gt;            &lt;list&gt;          
-1 &lt;split [402/101]&gt; Fold1 &lt;tibble [12 × 5]&gt; &lt;tibble [0 × 4]&gt;
-2 &lt;split [402/101]&gt; Fold2 &lt;tibble [12 × 5]&gt; &lt;tibble [0 × 4]&gt;
-3 &lt;split [402/101]&gt; Fold3 &lt;tibble [12 × 5]&gt; &lt;tibble [0 × 4]&gt;
-4 &lt;split [403/100]&gt; Fold4 &lt;tibble [12 × 5]&gt; &lt;tibble [0 × 4]&gt;
-5 &lt;split [403/100]&gt; Fold5 &lt;tibble [12 × 5]&gt; &lt;tibble [0 × 4]&gt;</code></pre>
+1 &lt;split [402/101]&gt; Fold1 &lt;tibble [14 × 5]&gt; &lt;tibble [0 × 4]&gt;
+2 &lt;split [402/101]&gt; Fold2 &lt;tibble [14 × 5]&gt; &lt;tibble [0 × 4]&gt;
+3 &lt;split [402/101]&gt; Fold3 &lt;tibble [14 × 5]&gt; &lt;tibble [0 × 4]&gt;
+4 &lt;split [403/100]&gt; Fold4 &lt;tibble [14 × 5]&gt; &lt;tibble [0 × 4]&gt;
+5 &lt;split [403/100]&gt; Fold5 &lt;tibble [14 × 5]&gt; &lt;tibble [0 × 4]&gt;</code></pre>
 </div>
 </div>
 <p>Identify the “best” random forest model and its tuning parameters.</p>
@@ -1101,15 +1118,16 @@ Computational engine: ranger </code></pre>
 <span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(.metric<span class="sc">==</span><span class="st">"mn_log_loss"</span>) <span class="sc">|&gt;</span> </span>
 <span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(mean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 6 × 7
+<pre><code># A tibble: 7 × 7
    mtry .metric     .estimator  mean     n std_err .config        
   &lt;int&gt; &lt;chr&gt;       &lt;chr&gt;      &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;          
-1     1 mn_log_loss binary     0.554     5 0.00933 pre0_mod1_post0
-2     2 mn_log_loss binary     0.581     5 0.0178  pre0_mod2_post0
-3     3 mn_log_loss binary     0.604     5 0.0240  pre0_mod3_post0
-4     4 mn_log_loss binary     0.615     5 0.0250  pre0_mod4_post0
-5     5 mn_log_loss binary     0.624     5 0.0253  pre0_mod5_post0
-6     6 mn_log_loss binary     0.624     5 0.0257  pre0_mod6_post0</code></pre>
+1     1 mn_log_loss binary     0.556     5 0.00837 pre0_mod1_post0
+2     5 mn_log_loss binary     0.582     5 0.0193  pre0_mod2_post0
+3     9 mn_log_loss binary     0.595     5 0.0231  pre0_mod3_post0
+4    12 mn_log_loss binary     0.599     5 0.0237  pre0_mod4_post0
+5    18 mn_log_loss binary     0.600     5 0.0224  pre0_mod6_post0
+6    15 mn_log_loss binary     0.600     5 0.0237  pre0_mod5_post0
+7    21 mn_log_loss binary     0.602     5 0.0237  pre0_mod7_post0</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Grab tuned parameters from the best fit - these will be used later</span></span>
 <span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>rf_best_params <span class="ot">&lt;-</span> <span class="fu">select_best</span>(rf_fits, <span class="at">metric =</span> <span class="st">"mn_log_loss"</span>)</span>
@@ -1122,7 +1140,7 @@ Computational engine: ranger </code></pre>
 </div>
 </div>
 <p><strong>Discussion</strong></p>
-<p>The best random forest model has <code>mtry</code> = 1. This means that of the 6 available predictors, only 1 needs to be considered at any given split.</p>
+<p>The best random forest model has <code>mtry</code> = 1. This means that of the 7 available predictors, only 1 random selection needs to be considered at any given split.</p>
 </section>
 <section id="final-model" class="level3">
 <h3 class="anchored" data-anchor-id="final-model">Final Model</h3>
@@ -1149,8 +1167,8 @@ Computational engine: ranger </code></pre>
 <pre><code># A tibble: 2 × 4
   .metric     .estimator .estimate .config        
   &lt;chr&gt;       &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;          
-1 accuracy    binary         0.745 pre0_mod0_post0
-2 mn_log_loss binary         0.567 pre0_mod0_post0</code></pre>
+1 accuracy    binary         0.75  pre0_mod0_post0
+2 mn_log_loss binary         0.541 pre0_mod0_post0</code></pre>
 </div>
 </div>
 <p><strong>Best-in-Family: Random Forest</strong></p>
@@ -1171,26 +1189,27 @@ Computational engine: ranger </code></pre>
   .metric     .estimator .estimate .config        
   &lt;chr&gt;       &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;          
 1 accuracy    binary         0.745 pre0_mod0_post0
-2 mn_log_loss binary         0.547 pre0_mod0_post0</code></pre>
+2 mn_log_loss binary         0.549 pre0_mod0_post0</code></pre>
 </div>
 </div>
 <p><strong>Best-Overall</strong></p>
-<p>Random Forest (mtry=1) is the best overall model.</p>
+<p>Classification tree (with depth 4 and 0.0000000001 cost complexity) is the best overall model.</p>
 <ul>
-<li>The best classification tree model had log-loss = <strong><em>0.567</em></strong></li>
-<li>The best random forest model had log-loss = <strong><em>0.547</em></strong></li>
-<li>The best overall model has minimized log-loss, thus random forest is the winner!</li>
+<li>The best classification tree model had log-loss = <strong><em>0.541</em></strong></li>
+<li>The best random forest model had log-loss = <strong><em>0.549</em></strong></li>
+<li>The best overall model has minimized log-loss, thus classification tree is the winner!</li>
+<li>The accuracy metric supports this decision (slighly higher accuracy in the tree model).</li>
 </ul>
-<p>Fit the best model on the full data (<code>mxmh</code>):</p>
+<p>Fit the best model on the full data (<code>mxmh</code>). This is the model that will be used in the API:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>full_fit <span class="ot">&lt;-</span> rf_final_wfl <span class="sc">|&gt;</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>full_fit <span class="ot">&lt;-</span> tree_final_wfl <span class="sc">|&gt;</span></span>
 <span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fit</span>(mxmh)</span>
 <span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a>full_fit</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>══ Workflow [trained] ══════════════════════════════════════════════════════════
 Preprocessor: Recipe
-Model: rand_forest()
+Model: decision_tree()
 
 ── Preprocessor ────────────────────────────────────────────────────────────────
 2 Recipe Steps
@@ -1199,23 +1218,26 @@ Model: rand_forest()
 • step_normalize()
 
 ── Model ───────────────────────────────────────────────────────────────────────
-Ranger result
+n= 719 
 
-Call:
- ranger::ranger(x = maybe_data_frame(x), y = y, mtry = min_cols(~1L,      x), num.threads = 1, verbose = FALSE, seed = sample.int(10^5,      1), probability = TRUE) 
+node), split, n, loss, yval, (yprob)
+      * denotes terminal node
 
-Type:                             Probability estimation 
-Number of trees:                  500 
-Sample size:                      719 
-Number of independent variables:  6 
-Mtry:                             1 
-Target node size:                 10 
-Variable importance mode:         none 
-Splitrule:                        gini 
-OOB prediction error (Brier s.):  0.1827659 </code></pre>
+ 1) root 719 183 Improve (0.2545202 0.7454798)  
+   2) while_working_No&gt;=0.5 151  61 Improve (0.4039735 0.5960265)  
+     4) fav_genre_Video.game.music&gt;=0.5 8   1 Not Improve (0.8750000 0.1250000) *
+     5) fav_genre_Video.game.music&lt; 0.5 143  54 Improve (0.3776224 0.6223776)  
+      10) age&gt;=-0.3901514 94  43 Improve (0.4574468 0.5425532)  
+        20) musician_Yes&lt; 0.5 70  34 Not Improve (0.5142857 0.4857143) *
+        21) musician_Yes&gt;=0.5 24   7 Improve (0.2916667 0.7083333) *
+      11) age&lt; -0.3901514 49  11 Improve (0.2244898 0.7755102) *
+   3) while_working_No&lt; 0.5 568 122 Improve (0.2147887 0.7852113)  
+     6) musician_Yes&lt; 0.5 350  91 Improve (0.2600000 0.7400000)  
+      12) hours_per_day&gt;=2.746179 7   2 Not Improve (0.7142857 0.2857143) *
+      13) hours_per_day&lt; 2.746179 343  86 Improve (0.2507289 0.7492711) *
+     7) musician_Yes&gt;=0.5 218  31 Improve (0.1422018 0.8577982) *</code></pre>
 </div>
 </div>
-<p>^This is the model that will be used in the API.</p>
 
 
 </section>
