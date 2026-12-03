@@ -11,11 +11,11 @@ RUN R -e "install.packages(c('tidyverse', 'tidymodels', 'tree', 'ranger'))"
 COPY mxmh.RData mxmh.RData
 
 # copy the app to the image
-COPY plumber.R plumber.R
+COPY api.R api.R
 
 # select port
 EXPOSE 8000
 
 # run app
 ENTRYPOINT ["R", "-e", \
-"pr <- plumber::plumb('plumber.R'); pr$run(host='0.0.0.0', port=8000)"]
+"pr <- plumber::plumb('api.R'); pr$run(host='0.0.0.0', port=8000)"]
