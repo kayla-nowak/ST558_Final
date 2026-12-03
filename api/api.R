@@ -92,7 +92,7 @@ function(age = 25,
 
 # http://127.0.0.1:40568/info
 
-# http://127.0.0.1:40568/pred?
+# http://127.0.0.1:40568/pred
 
-# http://127.0.0.1:40568/pred?age=50&hours_per_day=0&while_working=No&fav_genre=Latin&exploratory=No&foreign_languages=Yes&musician=No
+# http://127.0.0.1:3319/pred?age=25&hours_per_day=12&fav_genre=Classical&while_working=Yes&exploratory=Yes&foreign_languages=Yes&musician=No
 
