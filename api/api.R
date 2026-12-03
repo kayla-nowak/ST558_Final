@@ -50,12 +50,12 @@ function() {
 #* Return the predicted outcome
 #* @param age Predictor for age
 #* @param hours_per_day Predictor for daily listening
-#* @param while_working Predictor for listening while working
 #* @param fav_genre Predictor for favorite genre
+#* @param while_working Predictor for listening while working
 #* @param exploratory Predictor for exploratory listening habits
 #* @param foreign_languages Predictor for foreign language listening habits
 #* @param musician Predictor for musician status
-#* @post /pred
+#* @get /pred
 function(age = 25,
          hours_per_day = 3, 
          fav_genre = "Rock",
@@ -84,3 +84,15 @@ function(age = 25,
   paste0("Prediction = ", pull(pick), ", with predicted probability of Improved = ", prob[2] )
   
 }
+
+
+#----------------------
+# API Test Calls:
+#----------------------
+
+# http://127.0.0.1:40568/info
+
+# http://127.0.0.1:40568/pred?
+
+# http://127.0.0.1:40568/pred?age=50&hours_per_day=0&while_working=No&fav_genre=Latin&exploratory=No&foreign_languages=Yes&musician=No
+
