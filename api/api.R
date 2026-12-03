@@ -9,26 +9,26 @@ library(tidymodels)
 library(tree)
 
 #Load Pre-formatted Data 
-#load("data/mxmh.RData") 
 load("mxmh.RData")
 
 
 #Best-Overall Model
-rf_rec <-
+best_rec <-
   recipe(music_effects2 ~ ., data = mxmh) |>
   update_role(anxiety, depression, insomnia, ocd, new_role = "cohort") |>
   step_dummy(all_nominal_predictors()) |>
   step_normalize(age, hours_per_day)
 
-rf_mod <- rand_forest(mtry=1) |>
-  set_engine("ranger") |>
+best_mod <- decision_tree(tree_depth = 4,
+                          cost_complexity = 0.0000000001 ) |>
+  set_engine("rpart") |>
   set_mode("classification")
 
-rf_wfl <- workflow() |>
-  add_recipe(rf_rec) |>
-  add_model(rf_mod)
+best_wfl <- workflow() |>
+  add_recipe(best_rec) |>
+  add_model(best_mod)
 
-rf_fit <- rf_wfl |>
+best_fit <- best_wfl |>
   fit(mxmh)
 
 
@@ -43,7 +43,7 @@ library(plumber)
 #* Echo back info on request
 #* @get /info
 function() {
-    list("Kayla Nowak: https://kayla-nowak.github.io/ST558_Final/ST558_ModelBuilding.html")
+  paste0("Kayla Nowak: https://kayla-nowak.github.io/ST558_Final/ST558_ModelBuilding.html")
 }
 
 
@@ -51,34 +51,36 @@ function() {
 #* @param age Predictor for age
 #* @param hours_per_day Predictor for daily listening
 #* @param while_working Predictor for listening while working
+#* @param fav_genre Predictor for favorite genre
 #* @param exploratory Predictor for exploratory listening habits
 #* @param foreign_languages Predictor for foreign language listening habits
 #* @param musician Predictor for musician status
 #* @post /pred
 function(age = 25,
          hours_per_day = 3, 
+         fav_genre = "Rock",
          while_working = "Yes",
          exploratory = "Yes",
          foreign_languages = "Yes",
          musician = "No") {
   
+  #create dataframe new record based on the query
   new_data <- data.frame(
     age = as.numeric(age),
     hours_per_day = as.numeric(hours_per_day),
+    fav_genre = str_to_sentence(fav_genre),
     while_working = str_to_sentence(while_working),
     exploratory = str_to_sentence(exploratory),
     foreign_languages = str_to_sentence(foreign_languages),
-    musician = str_to_sentence(musician)
+    musician = str_to_sentence(musician),
+    anxiety = NA, depression = NA, insomnia = NA, ocd = NA
   )
- 
-  list(length(new_data))
-
-}
-
-# Programmatically alter your API
-#* @plumber
-function(pr) {
-    pr %>%
-        # Overwrite the default serializer to return unboxed JSON
-        pr_set_serializer(serializer_unboxed_json())
+  
+  #predict with model
+  prob <- predict(best_fit, new_data, type="prob") |> round(2)
+  pick <- predict(best_fit, new_data)
+  
+  #API return
+  paste0("Prediction = ", pull(pick), ", with predicted probability of Improved = ", prob[2] )
+  
 }
